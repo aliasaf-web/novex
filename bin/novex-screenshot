@@ -39,7 +39,13 @@ for tool in grim wl-copy; do
 done
 
 mkdir -p "$dir"
-file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+stamp=$(date +%Y-%m-%d_%H-%M-%S)
+file="$dir/$stamp.png"
+suffix=1
+while [ -e "$file" ]; do
+    file="$dir/$stamp-$suffix.png"
+    suffix=$((suffix + 1))
+done
 
 case "$mode" in
     full)

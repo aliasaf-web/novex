@@ -13,10 +13,18 @@
 # (reboot and pick "Novex" at the login screen).  There is nothing to run
 # afterwards.
 #
+# Trust: this script only ever downloads over HTTPS from codeload.github.com
+# (the repository named by NOVEX_REPO). It executes exactly one file from that
+# archive, install.sh, which in turn only runs Debian packages. If you want to
+# pin the download, set NOVEX_SHA256 to the archive's sha256 - the script then
+# refuses anything else. See docs/SECURITY.md.
+#
 # Environment overrides:
 #   NOVEX_REPO         default aliasaf-web/novex
-#   NOVEX_REF          default main (a branch or tag name)
+#   NOVEX_REF          default main (a branch or tag name; prefer a tag + sha256)
+#   NOVEX_SHA256       expected sha256 of the downloaded archive (optional)
 #   NOVEX_DIR          keep the download here instead of a temporary directory
+#   NOVEX_ARCHIVE      use this tarball instead of downloading (used by tests)
 #   NOVEX_OS_RELEASE   default /etc/os-release (used by the test suite)
 
 set -eu
@@ -106,14 +114,35 @@ else
     mkdir -p "$WORKDIR"
 fi
 
-archive=$WORKDIR/novex.tar.gz
-url="https://codeload.github.com/$REPO/tar.gz/refs/heads/$REF"
-
-log "Downloading Novex ($REF)"
-fetch "$url" "$archive" || die "could not download $url
+archive=${NOVEX_ARCHIVE:-$WORKDIR/novex.tar.gz}
+if [ -z "${NOVEX_ARCHIVE:-}" ]; then
+    url="https://codeload.github.com/$REPO/tar.gz/refs/heads/$REF"
+    log "Downloading Novex ($REF)"
+    fetch "$url" "$archive" || die "could not download $url
 
 Check your network connection, or clone the repository manually and run
 ./install.sh from it."
+fi
+
+if [ -n "${NOVEX_SHA256:-}" ]; then
+    if ! command -v sha256sum >/dev/null 2>&1; then
+        die "NOVEX_SHA256 was set but sha256sum is not available"
+    fi
+    actual=$(sha256sum "$archive" | cut -d' ' -f1)
+    if [ "$actual" != "$NOVEX_SHA256" ]; then
+        die "checksum mismatch: refusing to run an unexpected archive.
+
+expected $NOVEX_SHA256
+actual   $actual"
+    fi
+    log "Checksum matches NOVEX_SHA256"
+fi
+
+# Refuse archives that would write outside the working directory. GitHub does
+# not produce such archives, so seeing one means something intervened.
+if tar -tzf "$archive" 2>/dev/null | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+    die "the archive contains absolute or parent-relative paths; refusing to extract"
+fi
 
 tar -xzf "$archive" -C "$WORKDIR" || die "the download is not a valid archive"
 

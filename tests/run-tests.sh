@@ -61,8 +61,11 @@ expect_not() {
     fi
 }
 
-have_python=no
-command -v python3 >/dev/null 2>&1 && have_python=yes
+# Every parsing check needs python3; fail once, clearly, rather than 30 times.
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'python3 is required for the test suite\n' >&2
+    exit 1
+fi
 
 # ---------------------------------------------------------------------------
 section "Repository layout"
@@ -70,6 +73,7 @@ section "Repository layout"
 for file in \
     README.md install.sh uninstall.sh bootstrap.sh Makefile \
     docs/INSTALL.md docs/KEYBINDINGS.md docs/ARCHITECTURE.md docs/TROUBLESHOOTING.md \
+    docs/SECURITY.md \
     config/labwc/rc.xml config/labwc/menu.xml config/labwc/autostart \
     config/labwc/environment config/labwc/themes/novex/themerc \
     config/yambar/config.yml config/foot/foot.ini config/dunst/dunstrc \
@@ -423,7 +427,7 @@ import pathlib, sys
 docs = "\n".join(
     pathlib.Path(p).read_text()
     for p in ["README.md", "docs/KEYBINDINGS.md", "docs/ARCHITECTURE.md",
-              "docs/INSTALL.md", "docs/TROUBLESHOOTING.md"]
+              "docs/INSTALL.md", "docs/TROUBLESHOOTING.md", "docs/SECURITY.md"]
 )
 missing = []
 import os
@@ -436,16 +440,40 @@ assert not missing, "undocumented commands: " + ", ".join(missing)
 expect "README documents the supported target" \
     grep -q "Debian 13" README.md
 
+expect "SECURITY.md documents the trust model and the audit" python3 -c '
+import pathlib
+text = pathlib.Path("docs/SECURITY.md").read_text()
+for needle in ("Trust model", "Supply chain", "Audit findings", "Accepted risks",
+               "NOVEX_SHA256", "Auditing it yourself"):
+    assert needle in text, "docs/SECURITY.md is missing: " + needle
+'
+
+expect "the risk register matches the code (no eval, no persistence)" python3 -c '
+import pathlib
+security = pathlib.Path("docs/SECURITY.md").read_text()
+assert "eval" in security  # the finding is described
+source = "".join(p.read_text() for p in pathlib.Path("bin").iterdir())
+source += pathlib.Path("config/labwc/autostart").read_text()
+assert "eval " not in "".join(
+    line for line in source.splitlines() if not line.strip().startswith("#")
+), "eval is back but SECURITY.md says it was removed"
+'
+
+
 # ---------------------------------------------------------------------------
 section "One-command installer"
 
-expect "bootstrap.sh is a POSIX shell script with a shebang"     sh -c 'head -n 1 bootstrap.sh | grep -qx "#!/bin/sh"'
+expect "bootstrap.sh is a POSIX shell script with a shebang" \
+    sh -c 'head -n 1 bootstrap.sh | grep -qx "#!/bin/sh"'
 
-expect "bootstrap.sh runs the real installer"     grep -q './install.sh' bootstrap.sh
+expect "bootstrap.sh runs the real installer" \
+    grep -q './install.sh' bootstrap.sh
 
-expect "bootstrap.sh verifies with novex-doctor"     grep -q 'novex-doctor' bootstrap.sh
+expect "bootstrap.sh verifies with novex-doctor" \
+    grep -q 'novex-doctor' bootstrap.sh
 
-expect "bootstrap.sh refuses to run as root"     grep -q 'id -u' bootstrap.sh
+expect "bootstrap.sh refuses to run as root" \
+    grep -q 'id -u' bootstrap.sh
 
 expect "bootstrap.sh refuses Debian 12" python3 -c '
 import pathlib, subprocess, tempfile, sys
@@ -459,7 +487,55 @@ assert proc.returncode != 0, "bootstrap accepted Debian 12"
 assert "Debian 13" in proc.stderr or "Debian 13" in proc.stdout, proc.stdout + proc.stderr
 '
 
-expect "novex-doctor reports the login-screen entry"     grep -q 'wayland-sessions' bin/novex-doctor
+expect "novex-doctor reports the login-screen entry" \
+    grep -q 'wayland-sessions' bin/novex-doctor
+
+# ---------------------------------------------------------------------------
+section "Security and robustness"
+
+expect "bootstrap hardening (traversal, checksum, hosts, no eval)" \
+    python3 tests/check-bootstrap.py
+
+expect "Python checkers compile" \
+    python3 -m py_compile tests/check-bootstrap.py assets/generate-wallpaper.py
+
+expect "no eval or shell piping in shipped scripts" python3 -c '
+import pathlib
+paths = sorted(pathlib.Path("bin").iterdir()) + [
+    pathlib.Path(p) for p in
+    ("install.sh", "uninstall.sh", "bootstrap.sh", "config/labwc/autostart")
+]
+bad = []
+for path in paths:
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            continue
+        if "eval " in stripped or "| bash" in stripped or "| sh" in stripped:
+            bad.append("%s:%d: %s" % (path, number, stripped))
+assert not bad, bad
+'
+
+expect "the installer never deletes files" python3 -c '
+import pathlib
+text = pathlib.Path("install.sh").read_text()
+assert "rm -rf" not in text, "install.sh removes directories"
+assert "rm -f" not in text, "install.sh removes files"
+'
+
+expect "install refuses unsafe prefixes" sh -c '
+sh install.sh --no-packages --prefix / 2>&1 | grep -q "choose a user directory" &&
+sh install.sh --no-packages --prefix "/tmp/../x" 2>&1 | grep -q "must not contain"
+'
+
+expect "wallpapers with spaces in the name are handled" sh -c '
+d=$(mktemp -d)
+cp assets/wallpapers/novex-dusk.png "$d/my wall.png"
+NOVEX_WALLPAPER_DIR="$d" ./bin/novex-wallpaper --list | grep -q "my wall.png"
+status=$?
+rm -rf "$d"
+exit $status
+'
 
 # ---------------------------------------------------------------------------
 section "Installer"
@@ -470,6 +546,51 @@ expect "install.sh --dry-run succeeds" env HOME="$tmp_home" sh install.sh --dry-
 expect "a dry run writes nothing" sh -c "test ! -e '$tmp_home/.config'"
 expect "uninstall.sh --dry-run succeeds" sh uninstall.sh --dry-run --prefix "$tmp_home"
 expect "uninstall.sh --help works" sh uninstall.sh --help
+
+# Installing twice must refresh Novex's own files, not archive them: otherwise
+# uninstall would restore a stale copy of Novex instead of the user's file.
+tmp_again=$(mktemp -d)
+tmp_again_home=$(mktemp -d)
+if HOME="$tmp_again_home" sh install.sh --no-packages --no-verify --prefix "$tmp_again" >/dev/null 2>&1 &&
+   HOME="$tmp_again_home" sh install.sh --no-packages --no-verify --prefix "$tmp_again" >/dev/null 2>&1; then
+    ok "installing twice in a row succeeds"
+    newest=$(find "$tmp_again/.local/share/novex/backups" -mindepth 1 -maxdepth 1 -type d |
+        LC_ALL=C sort | tail -n 1)
+    archived=$(grep -c . "$newest/manifest.tsv" 2>/dev/null) || archived=0
+    if [ "$archived" = "0" ]; then
+        ok "the second install archives none of Novex's own files"
+    else
+        no "the second install archived $archived file(s) of its own"
+    fi
+    total=$(wc -l <"$tmp_again/.local/share/novex/installed.tsv")
+    unique=$(sort -u "$tmp_again/.local/share/novex/installed.tsv" | wc -l)
+    if [ "$total" = "$unique" ]; then
+        ok "the install manifest stays free of duplicates"
+    else
+        no "the install manifest has $((total - unique)) duplicate line(s)"
+    fi
+else
+    no "installing twice in a row fails"
+fi
+rm -rf "$tmp_again" "$tmp_again_home"
+
+# A tampered manifest must not reach outside the prefix.
+tmp_tamper=$(mktemp -d)
+tmp_canary_dir=$(mktemp -d)
+printf 'do not delete\n' >"$tmp_canary_dir/canary.txt"
+HOME="$tmp_home" sh install.sh --no-packages --no-verify --prefix "$tmp_tamper" >/dev/null 2>&1
+printf '%s\n' "$tmp_canary_dir/canary.txt" >>"$tmp_tamper/.local/share/novex/installed.tsv"
+if HOME="$tmp_home" sh uninstall.sh --prefix "$tmp_tamper" 2>&1 | grep -q "outside"; then
+    ok "uninstall warns about manifest entries outside the prefix"
+else
+    no "uninstall does not warn about out-of-prefix manifest entries"
+fi
+if [ -f "$tmp_canary_dir/canary.txt" ]; then
+    ok "a tampered manifest cannot delete files outside the prefix"
+else
+    no "a tampered manifest deleted a file outside the prefix"
+fi
+rm -rf "$tmp_tamper" "$tmp_canary_dir"
 
 # A real (package-free) install into a throwaway prefix must be complete and
 # reversible without touching $HOME.

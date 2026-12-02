@@ -86,26 +86,52 @@ if [ -d "$BIN_DIR" ]; then
 fi
 
 # 2. Session configuration.
+#
+# Only files this installer actually wrote are removed, and only inside the
+# prefix: a stale or hand-edited manifest can therefore never delete something
+# outside the install location. Older installs without a manifest fall back to
+# the known file list.
 if [ "$KEEP_CONFIG" = "no" ]; then
-    for entry in \
-        "$CONFIG_DIR/labwc/rc.xml" \
-        "$CONFIG_DIR/labwc/menu.xml" \
-        "$CONFIG_DIR/labwc/environment" \
-        "$CONFIG_DIR/labwc/autostart" \
-        "$CONFIG_DIR/yambar/config.yml" \
-        "$CONFIG_DIR/foot/foot.ini" \
-        "$CONFIG_DIR/dunst/dunstrc" \
-        "$CONFIG_DIR/gtklock/config.ini" \
-        "$CONFIG_DIR/gtklock/style.css" \
-        "$CONFIG_DIR/gtk-3.0/settings.ini" \
-        "$CONFIG_DIR/gtk-3.0/gtk.css" \
-        "$CONFIG_DIR/gtk-4.0/gtk.css" \
-        "$DATA_DIR/themes/novex/labwc/themerc"
-    do
-        [ -e "$entry" ] || continue
-        log "removing $entry"
-        run rm -f "$entry"
-    done
+    removed=no
+
+    if [ -f "$INSTALLED_MANIFEST" ]; then
+        while IFS= read -r entry; do
+            [ -n "$entry" ] || continue
+            case $entry in
+                "$PREFIX"/*) ;;
+                *)
+                    warn "ignoring manifest entry outside $PREFIX: $entry"
+                    continue
+                    ;;
+            esac
+            [ -e "$entry" ] || continue
+            log "removing $entry"
+            run rm -f "$entry"
+            removed=yes
+        done <"$INSTALLED_MANIFEST"
+    fi
+
+    if [ "$removed" = "no" ]; then
+        for entry in \
+            "$CONFIG_DIR/labwc/rc.xml" \
+            "$CONFIG_DIR/labwc/menu.xml" \
+            "$CONFIG_DIR/labwc/environment" \
+            "$CONFIG_DIR/labwc/autostart" \
+            "$CONFIG_DIR/yambar/config.yml" \
+            "$CONFIG_DIR/foot/foot.ini" \
+            "$CONFIG_DIR/dunst/dunstrc" \
+            "$CONFIG_DIR/gtklock/config.ini" \
+            "$CONFIG_DIR/gtklock/style.css" \
+            "$CONFIG_DIR/gtk-3.0/settings.ini" \
+            "$CONFIG_DIR/gtk-3.0/gtk.css" \
+            "$CONFIG_DIR/gtk-4.0/gtk.css" \
+            "$DATA_DIR/themes/novex/labwc/themerc"
+        do
+            [ -e "$entry" ] || continue
+            log "removing $entry"
+            run rm -f "$entry"
+        done
+    fi
 
     # Directories that only exist because of Novex.
     for dir in \
@@ -151,6 +177,13 @@ if [ -f "$INSTALLED_MANIFEST" ] && [ "$KEEP_CONFIG" = "no" ]; then
         while IFS="$(printf '\t')" read -r original saved; do
             [ -n "$original" ] || continue
             [ -f "$saved" ] || continue
+            case $original in
+                "$PREFIX"/*) ;;
+                *)
+                    warn "refusing to restore outside $PREFIX: $original"
+                    continue
+                    ;;
+            esac
             log "restoring $original"
             run mkdir -p "$(dirname "$original")"
             run cp -a "$saved" "$original"
