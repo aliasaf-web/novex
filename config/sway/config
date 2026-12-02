@@ -133,6 +133,8 @@ for_window [app_id="firefox"] inhibit_idle fullscreen
 for_window [app_id="org.mozilla.firefox"] inhibit_idle fullscreen
 
 # Session services.
+exec /usr/lib/xdg-desktop-portal
+exec /usr/lib/xdg-desktop-portal-wlr
 exec mako
 exec nm-applet --indicator
 exec blueman-applet
