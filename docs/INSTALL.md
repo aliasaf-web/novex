@@ -67,6 +67,11 @@ A machine installed with GNOME, KDE or Xfce already has one; Novex adds itself
 to its list. A minimal installation has none. The installer installs and
 enables LightDM in that case.
 
+On a machine with no display manager, the installer also writes
+`/etc/lightdm/lightdm.conf.d/50-novex.conf` with `user-session=novex`, so the
+login screen starts Novex rather than the empty "Default Xsession" that LightDM
+ships and would otherwise preselect. The uninstaller removes that file again.
+
 The login screen itself is left alone: it is stock LightDM, not themed to match
 the session. Restyling it would mean shipping a greeter configuration and a
 world-readable copy of the wallpaper, which is a lot of system-file surface for

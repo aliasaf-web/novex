@@ -121,6 +121,7 @@ DATA_DIR=$PREFIX/.local/share
 STATE_DIR=$DATA_DIR/novex
 SYSTEM_BIN=${NOVEX_SYSTEM_BIN:-/usr/local/bin}
 SESSION_DIR=${NOVEX_SESSION_DIR:-/usr/share/wayland-sessions}
+LIGHTDM_CONF=${NOVEX_LIGHTDM_CONF:-/etc/lightdm/lightdm.conf.d/50-novex.conf}
 
 INSTALLED_MANIFEST=$STATE_DIR/installed.tsv
 BACKUP_DIR=$STATE_DIR/backups/$TIMESTAMP-$$
@@ -425,13 +426,38 @@ if [ "$session_installed" = no ] && [ "$DRY_RUN" = no ]; then
     warn "fix it with: sudo install -D -m644 $fallback/novex.desktop $SESSION_FILE"
 fi
 
-# Record the two files that live outside the home directory, so the
-# uninstaller knows to remove them.
+# Tell lightdm to start Novex unless the person logging in picks something
+# else. Without this it preselects the "Default Xsession" it ships, which is an
+# empty X session: no bar, no wallpaper, nothing.
+lightdm_conf_installed=no
+if command -v lightdm >/dev/null 2>&1; then
+    if [ "$DRY_RUN" = yes ]; then
+        printf '    would install: %s (user-session=novex)\n' "$LIGHTDM_CONF"
+    else
+        staged_conf=$STATE_DIR/.50-novex.conf
+        {
+            printf '[Seat:*]\n'
+            printf 'user-session=novex\n'
+        } >"$staged_conf"
+        if sudo install -D -m 644 "$staged_conf" "$LIGHTDM_CONF"; then
+            lightdm_conf_installed=yes
+        else
+            warn "could not write $LIGHTDM_CONF; lightdm will not default to Novex"
+        fi
+        rm -f "$staged_conf"
+    fi
+fi
+
+# Record the files that live outside the home directory, so the uninstaller
+# knows to remove them.
 if [ "$DRY_RUN" = no ]; then
     : >"$STATE_DIR/system-files.tsv"
     printf '%s\n' "$SYSTEM_BIN/novex-session" >>"$STATE_DIR/system-files.tsv"
     if [ "$session_installed" = yes ]; then
         printf '%s\n' "$SESSION_FILE" >>"$STATE_DIR/system-files.tsv"
+    fi
+    if [ "$lightdm_conf_installed" = yes ]; then
+        printf '%s\n' "$LIGHTDM_CONF" >>"$STATE_DIR/system-files.tsv"
     fi
 fi
 

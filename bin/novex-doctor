@@ -132,6 +132,18 @@ if [ "$greeter" = lightdm ] && command -v systemctl >/dev/null 2>&1; then
     fi
 fi
 
+if [ "$greeter" = lightdm ]; then
+    # Without a default, lightdm preselects the "Default Xsession" it ships,
+    # which starts an empty X session instead of Novex.
+    lightdm_conf=${NOVEX_LIGHTDM_CONF:-/etc/lightdm/lightdm.conf.d/50-novex.conf}
+    if grep -qs '^user-session=novex' "$lightdm_conf" /etc/lightdm/lightdm.conf; then
+        ok "the login screen starts Novex by default"
+    else
+        warn "the login screen will preselect its own empty X session"
+        warn "pick Novex in the session menu once, or re-run install.sh"
+    fi
+fi
+
 if [ -f "$system_session" ]; then
     ok "session registered ($system_session)"
 elif [ -f "$user_session" ]; then
