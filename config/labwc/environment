@@ -1,0 +1,25 @@
+# Novex desktop - labwc environment file.
+#
+# Format (labwc-config(5)): plain VARIABLE=value lines, parsed by labwc itself
+# rather than sourced as a shell script.  Do not use quotes, spaces around "=",
+# $VAR expansion or command substitution here.
+
+XDG_CURRENT_DESKTOP=Novex:labwc
+XDG_SESSION_DESKTOP=novex
+XDG_SESSION_TYPE=wayland
+
+# Toolkit backends: prefer native Wayland, let the Xwayland fallback handle
+# the rest.  Values are intentionally conservative so that old applications
+# still start.
+GDK_BACKEND=wayland,x11
+QT_QPA_PLATFORM=wayland;xcb
+QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+MOZ_ENABLE_WAYLAND=1
+ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# Cursor.
+XCURSOR_THEME=Adwaita
+XCURSOR_SIZE=24
+
+# Ask GTK applications to use dark variants by default.
+GTK_THEME=Adwaita:dark

@@ -1,0 +1,308 @@
+<?xml version="1.0"?>
+<!--
+  Novex desktop - labwc window manager configuration.
+
+  Reference: labwc-config(5), labwc-actions(5), labwc-menu(5), labwc-theme(5)
+  (labwc 0.8.x, as shipped by Debian 13 "trixie").
+
+  Reload after editing:  kill -HUP $(pidof labwc)
+  Every binding here is documented in docs/KEYBINDINGS.md.
+-->
+<labwc_config>
+
+  <core>
+    <gap>0</gap>
+    <adaptiveSync>no</adaptiveSync>
+    <primarySelection>yes</primarySelection>
+    <autoEnableOutputs>yes</autoEnableOutputs>
+  </core>
+
+  <desktops number="4">
+    <names>
+      <name>Home</name>
+      <name>Web</name>
+      <name>Code</name>
+      <name>Media</name>
+    </names>
+    <popupTime>900</popupTime>
+  </desktops>
+
+  <theme>
+    <name>novex</name>
+    <cornerRadius>10</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <keepBorder>yes</keepBorder>
+    <titlebar>
+      <layout>icon:iconify,max,close</layout>
+      <showTitle>yes</showTitle>
+    </titlebar>
+    <font place="ActiveWindow">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>bold</weight>
+    </font>
+    <font place="InactiveWindow">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+    </font>
+    <font place="MenuHeader">
+      <name>Inter</name>
+      <size>9</size>
+      <weight>bold</weight>
+    </font>
+    <font place="MenuItem">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+    </font>
+    <font place="OnScreenDisplay">
+      <name>Inter</name>
+      <size>11</size>
+      <weight>normal</weight>
+    </font>
+  </theme>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
+  <resistance>
+    <screenEdgeStrength>24</screenEdgeStrength>
+    <windowEdgeStrength>24</windowEdgeStrength>
+  </resistance>
+
+  <snapping>
+    <range>12</range>
+    <topMaximize>yes</topMaximize>
+    <notifyClient>always</notifyClient>
+  </snapping>
+
+  <regions>
+    <region name="third-left" x="0%" y="0%" width="33%" height="100%"/>
+    <region name="third-centre" x="34%" y="0%" width="32%" height="100%"/>
+    <region name="third-right" x="67%" y="0%" width="33%" height="100%"/>
+    <region name="two-thirds-left" x="0%" y="0%" width="67%" height="100%"/>
+    <region name="two-thirds-right" x="33%" y="0%" width="67%" height="100%"/>
+    <region name="maximised" x="0%" y="0%" width="100%" height="100%"/>
+  </regions>
+
+  <libinput>
+    <device category="touchpad">
+      <tap>yes</tap>
+      <tapButtonMap>left-right-middle</tapButtonMap>
+      <naturalScroll>no</naturalScroll>
+      <accelProfile>adaptive</accelProfile>
+      <scrollFactor>1.0</scrollFactor>
+      <disableWhileTyping>yes</disableWhileTyping>
+      <clickMethod>buttonAreas</clickMethod>
+    </device>
+    <device category="non-touch">
+      <accelProfile>adaptive</accelProfile>
+      <pointerSpeed>0.0</pointerSpeed>
+    </device>
+  </libinput>
+
+  <keyboard>
+    <!--
+      labwc's built-in default keybinds are deliberately NOT loaded:
+      they bind W-Return to alacritty, W-<arrow> to half-screen resizing,
+      W-a to maximise and the XF86 keys to amixer, all of which would fight
+      the bindings below.  Everything Novex relies on is therefore declared
+      explicitly, including the classic Alt+Tab / Alt+F4 conveniences.
+    -->
+
+    <!-- Window manager conventions -->
+    <keybind key="A-Tab">
+      <action name="NextWindow"/>
+    </keybind>
+    <keybind key="A-S-Tab">
+      <action name="PreviousWindow"/>
+    </keybind>
+    <keybind key="A-F4">
+      <action name="Close"/>
+    </keybind>
+    <keybind key="A-Space">
+      <action name="ShowMenu" menu="client-menu"/>
+    </keybind>
+    <keybind key="A-Left">
+      <action name="MoveToEdge" direction="left"/>
+    </keybind>
+    <keybind key="A-Right">
+      <action name="MoveToEdge" direction="right"/>
+    </keybind>
+    <keybind key="A-Up">
+      <action name="MoveToEdge" direction="up"/>
+    </keybind>
+    <keybind key="A-Down">
+      <action name="MoveToEdge" direction="down"/>
+    </keybind>
+
+    <!-- Launchers -->
+    <keybind key="W-Return">
+      <action name="Execute" command="foot"/>
+    </keybind>
+    <keybind key="W-d">
+      <action name="Execute" command="novex-launcher"/>
+    </keybind>
+    <keybind key="W-x">
+      <action name="Execute" command="novex-power"/>
+    </keybind>
+    <keybind key="W-Escape">
+      <action name="ShowMenu" menu="root-menu"/>
+    </keybind>
+
+    <!-- Session -->
+    <keybind key="W-l">
+      <action name="Execute" command="novex-lock"/>
+    </keybind>
+
+    <!-- Utilities -->
+    <keybind key="W-v">
+      <action name="Execute" command="novex-clipboard"/>
+    </keybind>
+    <keybind key="W-Print">
+      <action name="Execute" command="novex-screenshot region"/>
+    </keybind>
+    <keybind key="W-S-Print">
+      <action name="Execute" command="novex-screenshot full"/>
+    </keybind>
+
+    <!-- Window management -->
+    <keybind key="W-q">
+      <action name="Close"/>
+    </keybind>
+    <keybind key="W-S-q">
+      <action name="Kill"/>
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="NextWindow"/>
+    </keybind>
+    <keybind key="W-S-Tab">
+      <action name="PreviousWindow"/>
+    </keybind>
+    <keybind key="W-a">
+      <action name="ToggleMaximize"/>
+    </keybind>
+    <keybind key="W-m">
+      <action name="ToggleMaximize"/>
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen"/>
+    </keybind>
+    <keybind key="W-t">
+      <action name="ToggleDecorations"/>
+    </keybind>
+    <keybind key="W-s">
+      <action name="ToggleShade"/>
+    </keybind>
+
+    <!-- Reload rc.xml, menu.xml, environment and the theme without logging out -->
+    <keybind key="W-r">
+      <action name="Reconfigure"/>
+    </keybind>
+
+    <!-- Snap to screen halves with Super+Shift+arrow -->
+    <keybind key="W-S-Left">
+      <action name="SnapToEdge" direction="left"/>
+    </keybind>
+    <keybind key="W-S-Right">
+      <action name="SnapToEdge" direction="right"/>
+    </keybind>
+    <keybind key="W-S-Up">
+      <action name="SnapToEdge" direction="up"/>
+    </keybind>
+    <keybind key="W-S-Down">
+      <action name="SnapToEdge" direction="down"/>
+    </keybind>
+
+    <!-- Desktops -->
+    <keybind key="W-Left">
+      <action name="GoToDesktop" to="left" wrap="yes"/>
+    </keybind>
+    <keybind key="W-Right">
+      <action name="GoToDesktop" to="right" wrap="yes"/>
+    </keybind>
+    <keybind key="W-C-Left">
+      <action name="SendToDesktop" to="left" wrap="yes" follow="no"/>
+    </keybind>
+    <keybind key="W-C-Right">
+      <action name="SendToDesktop" to="right" wrap="yes" follow="no"/>
+    </keybind>
+    <keybind key="W-1">
+      <action name="GoToDesktop" to="1"/>
+    </keybind>
+    <keybind key="W-2">
+      <action name="GoToDesktop" to="2"/>
+    </keybind>
+    <keybind key="W-3">
+      <action name="GoToDesktop" to="3"/>
+    </keybind>
+    <keybind key="W-4">
+      <action name="GoToDesktop" to="4"/>
+    </keybind>
+    <keybind key="W-S-1">
+      <action name="SendToDesktop" to="1" follow="no"/>
+    </keybind>
+    <keybind key="W-S-2">
+      <action name="SendToDesktop" to="2" follow="no"/>
+    </keybind>
+    <keybind key="W-S-3">
+      <action name="SendToDesktop" to="3" follow="no"/>
+    </keybind>
+    <keybind key="W-S-4">
+      <action name="SendToDesktop" to="4" follow="no"/>
+    </keybind>
+
+    <!-- Hardware keys -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="novex-volume up"/>
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="novex-volume down"/>
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="novex-volume mute"/>
+    </keybind>
+    <keybind key="XF86MonBrightnessUp">
+      <action name="Execute" command="novex-brightness up"/>
+    </keybind>
+    <keybind key="XF86MonBrightnessDown">
+      <action name="Execute" command="novex-brightness down"/>
+    </keybind>
+    <keybind key="XF86AudioPlay">
+      <action name="Execute" command="playerctl play-pause"/>
+    </keybind>
+    <keybind key="XF86AudioNext">
+      <action name="Execute" command="playerctl next"/>
+    </keybind>
+    <keybind key="XF86AudioPrev">
+      <action name="Execute" command="playerctl previous"/>
+    </keybind>
+  </keyboard>
+
+  <mouse>
+    <default/>
+    <context name="Root">
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
+      <mousebind button="Middle" action="Press">
+        <action name="ShowMenu" menu="client-list-combined-menu"/>
+      </mousebind>
+    </context>
+  </mouse>
+
+  <windowRules>
+    <!-- Polkit prompts are transient: keep them out of the task list -->
+    <windowRule identifier="lxpolkit" skipTaskbar="yes" skipWindowSwitcher="yes"/>
+    <!-- Video players should not be maximised by accident on single-window use -->
+    <windowRule title="Picture-in-Picture" skipTaskbar="yes" skipWindowSwitcher="yes"/>
+  </windowRules>
+
+</labwc_config>

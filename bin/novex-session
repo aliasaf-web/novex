@@ -1,0 +1,48 @@
+#!/bin/sh
+# Novex desktop - session entry point.
+#
+# This is what the display manager executes (see
+# config/wayland-sessions/novex.desktop).  It sets the session identity that
+# portals, toolkit backends and D-Bus services key off, then hands the session
+# over to the labwc compositor.
+
+set -eu
+
+case "${1:-}" in
+    -h|--help|help)
+        cat <<'EOF'
+usage: novex-session
+
+Starts the Novex session: sets the XDG session identity and hands the
+session to labwc. Run by the display manager, or from a TTY.
+EOF
+        exit 0
+        ;;
+esac
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    echo "novex-session: XDG_RUNTIME_DIR is not set; cannot start a Wayland session" >&2
+    exit 1
+fi
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=novex
+export XDG_CURRENT_DESKTOP=Novex:labwc
+
+# Make the Novex helpers reachable even when ~/.local/bin is not on PATH.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) PATH="$HOME/.local/bin:$PATH" && export PATH ;;
+esac
+
+if ! command -v labwc >/dev/null 2>&1; then
+    echo "novex-session: labwc is not installed (apt install labwc)" >&2
+    exit 127
+fi
+
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+if [ -d "$config_home/labwc" ]; then
+    exec labwc -C "$config_home/labwc"
+fi
+
+exec labwc

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Novex desktop - open the default browser without hard-coding one.
+#
+# Tries the usual Wayland-friendly browsers in order, then falls back to the
+# Debian alternatives system and finally xdg-open.
+
+set -eu
+
+case "${1:-}" in
+    -h|--help|help)
+        cat <<'EOF'
+usage: novex-browser [URL...]
+
+Opens the first browser found (firefox, firefox-esr, chromium, epiphany,
+midori), then falls back to x-www-browser, sensible-browser or xdg-open.
+EOF
+        exit 0
+        ;;
+esac
+
+for browser in firefox firefox-esr chromium epiphany midori; do
+    if command -v "$browser" >/dev/null 2>&1; then
+        exec "$browser" "$@"
+    fi
+done
+
+for candidate in x-www-browser sensible-browser xdg-open; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        exec "$candidate" "$@"
+    fi
+done
+
+echo "novex-browser: no browser found; install firefox-esr or chromium" >&2
+exit 127

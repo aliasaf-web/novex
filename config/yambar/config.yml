@@ -1,0 +1,68 @@
+# Novex desktop - status bar (yambar).
+#
+# Reference: yambar(5), yambar-modules(5), yambar-particles(5) and the
+# per-module pages (label, clock, network, pulse).
+# Installed to ~/.config/yambar/config.yml.  Restart with:
+#   pkill -x yambar; yambar &
+#
+# yambar has no icon support by design, so the bar is plain text from the
+# Novex palette: amber for the clock, muted grey for the date, cold grey for
+# the rest.
+#
+# Modules used here are the ones that survive on any machine: label and clock
+# always render, network hides interfaces that are down, and pulse degrades to
+# nothing when no PipeWire/PulseAudio server is running.  Battery is left out
+# on purpose - its module needs a device name (see docs/ARCHITECTURE.md).
+
+bar:
+  height: 30
+  location: top
+  layer: top
+  background: 1d1a26f2
+  foreground: ecebf2ff
+  font: Inter:size=10
+  spacing: 14
+  left-margin: 12
+  right-margin: 12
+
+  left:
+    - label:
+        content:
+          string:
+            text: "NOVEX"
+            font: Inter:size=10:weight=bold
+    - clock:
+        date-format: "%a %d %b"
+        content:
+          string:
+            text: "{date}"
+            foreground: 9a94abff
+
+  right:
+    - network:
+        content:
+          map:
+            conditions:
+              state == up:
+                string:
+                  text: "{name}"
+            default:
+              empty: {}
+    - pulse:
+        content:
+          map:
+            conditions:
+              sink_muted:
+                string:
+                  text: "muted"
+                  foreground: e8697fff
+            default:
+              string:
+                text: "vol {sink_percent}%"
+    - clock:
+        time-format: "%H:%M"
+        content:
+          string:
+            text: "{time}"
+            font: Inter:size=10:weight=bold
+            foreground: f0b26bff

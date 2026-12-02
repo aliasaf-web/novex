@@ -1,0 +1,68 @@
+/* Novex desktop - lock screen styling (gtklock).
+ *
+ * Reference: gtklock(5).  Installed to ~/.config/gtklock/style.css.
+ * Only selectors from the gtklock stylesheet are used; anything else is
+ * ignored by GTK, so this file is safe to extend.
+ */
+
+window {
+  background-color: #14121a;
+}
+
+#window-box {
+  padding: 48px;
+  background-color: #1d1a26;
+  border: 1px solid #39344a;
+  border-radius: 18px;
+}
+
+#input-label {
+  color: #9a94ab;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+#input-field {
+  background-color: #14121a;
+  color: #ecebf2;
+  border: 1px solid #39344a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 320px;
+  caret-color: #f0b26b;
+}
+
+#input-field:focus {
+  border-color: #f0b26b;
+}
+
+#unlock-button {
+  background-color: #f0b26b;
+  color: #14121a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+#unlock-button:hover {
+  background-color: #f7c98f;
+}
+
+#error-label {
+  color: #e8697f;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+#time {
+  color: #ecebf2;
+  font-size: 64px;
+  font-weight: bold;
+}
+
+#date {
+  color: #9a94ab;
+  font-size: 14px;
+}

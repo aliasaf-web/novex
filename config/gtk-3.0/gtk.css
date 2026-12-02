@@ -1,0 +1,51 @@
+/* Novex desktop - GTK 3 palette.
+ *
+ * Adwaita-dark gives the widget shapes; these overrides pull the colours onto
+ * the Novex palette.  Kept in sync with config/gtk-4.0/gtk.css: both files
+ * must define exactly the same colour names (tests/run-tests.sh checks this).
+ */
+
+@define-color theme_bg_color #1d1a26;
+@define-color theme_fg_color #ecebf2;
+@define-color theme_base_color #14121a;
+@define-color theme_text_color #ecebf2;
+@define-color theme_selected_bg_color #f0b26b;
+@define-color theme_selected_fg_color #14121a;
+@define-color theme_unfocused_bg_color #1d1a26;
+@define-color theme_unfocused_fg_color #9a94ab;
+@define-color theme_unfocused_base_color #14121a;
+@define-color theme_unfocused_text_color #9a94ab;
+@define-color insensitive_bg_color #1a1822;
+@define-color insensitive_fg_color #6f6a80;
+@define-color unfocused_insensitive_color #6f6a80;
+@define-color borders #39344a;
+@define-color accent_color #f0b26b;
+@define-color accent_bg_color #f0b26b;
+@define-color accent_fg_color #14121a;
+@define-color warning_color #f0b26b;
+@define-color error_color #e8697f;
+@define-color success_color #8fbf7f;
+@define-color link_color #8f7ff0;
+
+/* Give plain windows the same rounded, quiet frame as labwc's decorations. */
+window {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+}
+
+headerbar {
+  background-color: #262234;
+  border-bottom: 1px solid @borders;
+}
+
+menubar {
+  background-color: #262234;
+  color: @theme_fg_color;
+}
+
+tooltip {
+  background-color: #262234;
+  color: @theme_fg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+}

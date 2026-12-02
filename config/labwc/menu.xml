@@ -1,0 +1,102 @@
+<?xml version="1.0"?>
+<!--
+  Novex desktop - root menu (right click on the desktop, or Super+Escape).
+
+  Reference: labwc-menu(5).  Only "id", "label" and "execute" are attributes;
+  all other values are child elements.
+-->
+<openbox_menu>
+
+  <menu id="root-menu" label="Novex">
+
+    <item label="Terminal">
+      <action name="Execute" command="foot"/>
+    </item>
+    <item label="Application launcher">
+      <action name="Execute" command="novex-launcher"/>
+    </item>
+    <item label="Web browser">
+      <action name="Execute" command="novex-browser"/>
+    </item>
+    <separator/>
+
+    <menu id="files-menu" label="Files &amp; media">
+      <item label="File manager">
+        <action name="Execute" command="thunar"/>
+      </item>
+      <item label="Image viewer">
+        <action name="Execute" command="imv"/>
+      </item>
+      <item label="Text editor">
+        <action name="Execute" command="mousepad"/>
+      </item>
+    </menu>
+
+    <menu id="system-menu" label="System">
+      <item label="Appearance">
+        <action name="Execute" command="nwg-look"/>
+      </item>
+      <item label="Sound">
+        <action name="Execute" command="pavucontrol"/>
+      </item>
+      <item label="Network">
+        <action name="Execute" command="nm-connection-editor"/>
+      </item>
+      <item label="Network (terminal)">
+        <action name="Execute" command="foot -e nmtui"/>
+      </item>
+    </menu>
+
+    <menu id="tools-menu" label="Tools">
+      <item label="Clipboard history">
+        <action name="Execute" command="novex-clipboard"/>
+      </item>
+      <item label="Screenshot region">
+        <action name="Execute" command="novex-screenshot region"/>
+      </item>
+      <item label="Screenshot (full screen)">
+        <action name="Execute" command="novex-screenshot full"/>
+      </item>
+      <item label="Change wallpaper">
+        <action name="Execute" command="novex-wallpaper --next"/>
+      </item>
+    </menu>
+
+    <separator/>
+
+    <menu id="session-menu" label="Session">
+      <item label="Lock screen">
+        <action name="Execute" command="novex-power lock"/>
+      </item>
+      <item label="Log out">
+        <action name="Execute" command="novex-power logout"/>
+      </item>
+      <item label="Suspend">
+        <action name="Execute" command="novex-power suspend"/>
+      </item>
+      <item label="Restart">
+        <action name="Execute" command="novex-power reboot"/>
+      </item>
+      <item label="Shut down">
+        <action name="Execute" command="novex-power poweroff"/>
+      </item>
+    </menu>
+
+    <menu id="desktops-menu" label="Workspaces">
+      <item label="Home">
+        <action name="GoToDesktop" to="Home"/>
+      </item>
+      <item label="Web">
+        <action name="GoToDesktop" to="Web"/>
+      </item>
+      <item label="Code">
+        <action name="GoToDesktop" to="Code"/>
+      </item>
+      <item label="Media">
+        <action name="GoToDesktop" to="Media"/>
+      </item>
+    </menu>
+
+  </menu>
+
+</openbox_menu>
