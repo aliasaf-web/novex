@@ -192,9 +192,12 @@ journalctl -b --user -u 'labwc*' > /tmp/novex-journal.txt 2>&1
 printf 'session=%s wayland=%s\n' "$XDG_SESSION_TYPE" "$WAYLAND_DISPLAY" >> /tmp/novex-doctor.txt
 ```
 
-Reset to the shipped configuration without losing your files:
+Reset the configuration to what ships with Novex, or remove Novex entirely,
+using the copy the installer leaves behind:
 
 ```sh
-cd novex && ./install.sh --no-packages --force
-kill -HUP $(pidof labwc)
+~/.local/share/novex/uninstall.sh        # restores whatever install.sh replaced
 ```
+
+Re-running the one-line installer is also safe: it archives whatever it finds
+before replacing it.

@@ -27,9 +27,10 @@ wallpaper    swaybg    one procedurally generated image, four scale modes
   Super+X is the session menu, Super+1…4 are workspaces. The full table is in
   [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 - **A reversible install.** Existing config files are archived before they are
-  replaced; `uninstall.sh` puts them back.
-- **A self check.** `novex-doctor` prints what is present, what is missing and
-  where each file is expected to live.
+  replaced, and a copy of the uninstaller is left at
+  `~/.local/share/novex/uninstall.sh`, so undoing needs no download.
+- **A self check.** The installer ends by running `novex-doctor`, which reports
+  what is present, what is missing and where each file is expected to live.
 
 ## Requirements
 
@@ -44,16 +45,29 @@ wallpaper    swaybg    one procedurally generated image, four scale modes
 
 ## Install
 
+One command. It checks the distribution, asks for your password once, installs
+the packages, writes the configuration, registers the session with your login
+screen, and verifies the result — there is nothing to run afterwards.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh | bash
+```
+
+No `curl`? Use wget instead:
+
+```sh
+bash -c "$(wget -qO- https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh)"
+```
+
+Then reboot, pick **Novex** in the login screen's session menu, and log in.
+
+Prefer to read the code first? The manual route is identical, and the
+installer is the same file:
+
 ```sh
 git clone https://github.com/aliasaf-web/novex.git
 cd novex
 ./install.sh              # installs packages, config, commands, session entry
-```
-
-Then log out, pick **Novex** in the session menu, and log in. First login:
-
-```sh
-novex-doctor              # verifies every component and config path
 ```
 
 Useful flags:
@@ -69,7 +83,7 @@ Uninstall (packages are left in place on purpose — removing them can break
 other sessions):
 
 ```sh
-./uninstall.sh            # or --purge to drop the backup archive too
+~/.local/share/novex/uninstall.sh      # or --purge to drop the backups too
 ```
 
 ## Key bindings at a glance
@@ -106,6 +120,7 @@ config/wayland-sessions/  display-manager entry
 assets/              wallpaper generator and the generated image
 docs/                install, key bindings, architecture, troubleshooting
 tests/run-tests.sh   validation suite (no graphical session required)
+bootstrap.sh         one-command download-and-install wrapper
 install.sh           per-user installer
 uninstall.sh         restore and remove
 ```

@@ -250,6 +250,10 @@ copy_config config/gtk-4.0/gtk.css "$CONFIG_DIR/gtk-4.0/gtk.css"
 log "installing helper commands"
 copy_tree bin "$BIN_DIR" 0755
 
+# Keep a copy of the uninstaller with the install state: undoing should not
+# require the original download to still be around.
+copy_config uninstall.sh "$STATE_DIR/uninstall.sh" 0755
+
 log "installing wallpaper"
 if [ ! -f "$SCRIPT_DIR/assets/wallpapers/novex-dusk.png" ]; then
     if command -v python3 >/dev/null 2>&1; then

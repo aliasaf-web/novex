@@ -68,7 +68,7 @@ command -v python3 >/dev/null 2>&1 && have_python=yes
 section "Repository layout"
 
 for file in \
-    README.md install.sh uninstall.sh Makefile \
+    README.md install.sh uninstall.sh bootstrap.sh Makefile \
     docs/INSTALL.md docs/KEYBINDINGS.md docs/ARCHITECTURE.md docs/TROUBLESHOOTING.md \
     config/labwc/rc.xml config/labwc/menu.xml config/labwc/autostart \
     config/labwc/environment config/labwc/themes/novex/themerc \
@@ -96,12 +96,12 @@ done
 # ---------------------------------------------------------------------------
 section "Shell scripts"
 
-for script in install.sh uninstall.sh bin/* config/labwc/autostart tests/run-tests.sh; do
+for script in install.sh uninstall.sh bootstrap.sh bin/* config/labwc/autostart tests/run-tests.sh; do
     expect "sh -n $script" sh -n "$script"
 done
 
 if command -v shellcheck >/dev/null 2>&1; then
-    for script in install.sh uninstall.sh bin/* config/labwc/autostart; do
+    for script in install.sh uninstall.sh bootstrap.sh bin/* config/labwc/autostart; do
         expect "shellcheck $script" shellcheck -S warning "$script"
     done
 else
@@ -115,7 +115,7 @@ for script in bin/*; do
 done
 
 # Scripts must not rely on bash-isms; keep them POSIX sh.
-for script in install.sh uninstall.sh bin/* config/labwc/autostart; do
+for script in install.sh uninstall.sh bootstrap.sh bin/* config/labwc/autostart; do
     expect_not "$script avoids bash-only [[ ]] tests" \
         grep -Eq '\[\[|function [a-zA-Z_]+\(\)' "$script"
 done
@@ -437,6 +437,31 @@ expect "README documents the supported target" \
     grep -q "Debian 13" README.md
 
 # ---------------------------------------------------------------------------
+section "One-command installer"
+
+expect "bootstrap.sh is a POSIX shell script with a shebang"     sh -c 'head -n 1 bootstrap.sh | grep -qx "#!/bin/sh"'
+
+expect "bootstrap.sh runs the real installer"     grep -q './install.sh' bootstrap.sh
+
+expect "bootstrap.sh verifies with novex-doctor"     grep -q 'novex-doctor' bootstrap.sh
+
+expect "bootstrap.sh refuses to run as root"     grep -q 'id -u' bootstrap.sh
+
+expect "bootstrap.sh refuses Debian 12" python3 -c '
+import pathlib, subprocess, tempfile, sys
+fixture = tempfile.NamedTemporaryFile("w", suffix=".release", delete=False)
+fixture.write("ID=debian\nVERSION_ID=\"12\"\nPRETTY_NAME=\"Debian 12\"\n")
+fixture.close()
+result = subprocess.run([sys.executable, "-c", "import sys"], check=False)
+env = dict(__import__("os").environ, NOVEX_OS_RELEASE=fixture.name)
+proc = subprocess.run(["sh", "bootstrap.sh"], env=env, capture_output=True, text=True)
+assert proc.returncode != 0, "bootstrap accepted Debian 12"
+assert "Debian 13" in proc.stderr or "Debian 13" in proc.stdout, proc.stdout + proc.stderr
+'
+
+expect "novex-doctor reports the login-screen entry"     grep -q 'wayland-sessions' bin/novex-doctor
+
+# ---------------------------------------------------------------------------
 section "Installer"
 
 tmp_home=$(mktemp -d)
@@ -456,6 +481,7 @@ if env HOME="$tmp_home" sh install.sh --no-packages --prefix "$tmp_prefix" >/dev
     expect "helper commands are executable" test -x "$tmp_prefix/.local/bin/novex-launcher"
     expect "wallpaper was installed" test -r "$tmp_prefix/.local/share/novex/wallpapers/novex-dusk.png"
     expect "install manifest was written" test -s "$tmp_prefix/.local/share/novex/installed.tsv"
+    expect "an uninstaller is left behind" test -x "$tmp_prefix/.local/share/novex/uninstall.sh"
     if sh uninstall.sh --prefix "$tmp_prefix" >/dev/null 2>&1; then
         ok "uninstall.sh removes the installation"
         expect "configuration is gone after uninstall" \

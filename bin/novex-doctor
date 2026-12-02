@@ -106,6 +106,19 @@ check_file "$config_home/dunst/dunstrc"
 check_file "$data_home/themes/novex/labwc/themerc"
 echo
 
+echo "Login screen"
+system_session=/usr/share/wayland-sessions/novex.desktop
+user_session=$data_home/wayland-sessions/novex.desktop
+if [ -f "$system_session" ]; then
+    ok "session entry registered ($system_session)"
+elif [ -f "$user_session" ]; then
+    warn "session entry only in $user_session - most greeters ignore that path"
+    warn "run: sudo install -m644 $user_session $system_session"
+else
+    bad "no session entry found; the login screen will not offer Novex"
+fi
+echo
+
 if [ "$failures" -eq 0 ]; then
     echo "All required checks passed."
     exit 0

@@ -23,6 +23,36 @@ If you have no display manager at all, see
 
 ## 2. Install
 
+### The one command
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh | bash
+```
+
+`bootstrap.sh` is short and readable; it does exactly this:
+
+1. refuses to run as root, and refuses any Debian release other than 13;
+2. asks `sudo` for the password once (needed for packages and the session entry);
+3. downloads the current release from GitHub (`codeload.github.com`) and
+   unpacks it into a temporary directory;
+4. runs `install.sh` from that directory with `DEBIAN_FRONTEND=noninteractive`,
+   so nothing can stop to ask a question;
+5. runs `novex-doctor` against the result and prints either "verified" or the
+   specific `[fail]` lines.
+
+Nothing needs to be typed after it finishes: reboot, choose Novex at the login
+screen, log in.
+
+Without `curl` (wget is usually present):
+
+```sh
+bash -c "$(wget -qO- https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh)"
+```
+
+### The manual route
+
+Identical result, if you prefer to inspect the code first:
+
 ```sh
 git clone https://github.com/aliasaf-web/novex.git
 cd novex
@@ -55,15 +85,12 @@ Flags:
 
 ## 3. First login
 
-Log out, select **Novex** in the greeter's session menu, log in. Then open a
-terminal (`Super+Return`) and run:
+Reboot (or log out), select **Novex** in the greeter's session menu, log in.
 
-```sh
-novex-doctor
-```
-
-Expected output ends with `All required checks passed.` Anything marked
-`[fail]` names the package that provides it; `[warn]` lines are optional.
+The installer already ran `novex-doctor` and verified the pieces on disk, so
+there is nothing to check by hand. If you ever want the report again, open a
+terminal with `Super+Return` and run `novex-doctor`: `[fail]` lines name the
+missing package, `[warn]` lines are optional.
 
 ## 4. Verify the pieces
 
@@ -128,9 +155,19 @@ recover it from `~/.local/share/novex/backups/<timestamp>/`.
 
 ## Uninstalling
 
+The installer leaves a copy of the uninstaller with its own state, so the
+original download is not needed:
+
 ```sh
-./uninstall.sh                # removes Novex files, restores what it replaced
-./uninstall.sh --purge        # also deletes the backup archive
+~/.local/share/novex/uninstall.sh            # restores what install replaced
+~/.local/share/novex/uninstall.sh --purge    # also deletes the backup archive
+```
+
+From a checkout you can also run `./uninstall.sh`. A TTY is always available
+with `Ctrl+Alt+F3` if the session will not start. Packages are never removed
+automatically; if you want them gone:
+
+```sh
 sudo apt-get remove labwc yambar tofi foot dunst swaybg gtklock swayidle \
     cliphist wl-clipboard grim slurp lxpolkit xdg-desktop-portal-wlr
 ```

@@ -131,6 +131,8 @@ fails silently.
 | `config/gtk-3.0/{settings.ini,gtk.css}`, `config/gtk-4.0/gtk.css` | `~/.config/gtk-3.0/`, `~/.config/gtk-4.0/` |
 | `config/wayland-sessions/novex.desktop` | `/usr/share/wayland-sessions/` (falls back to `~/.local/share/wayland-sessions/`) |
 | `bin/novex-*` | `~/.local/bin/` |
+| `bootstrap.sh` | nothing — downloads a release and runs `install.sh` |
+| `uninstall.sh` | copied to `~/.local/share/novex/uninstall.sh`, so undoing needs no download |
 | `assets/wallpapers/*.png` | `~/.local/share/novex/wallpapers/` |
 
 Install state lives in `~/.local/share/novex/`: `installed.tsv` (what was
