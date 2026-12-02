@@ -61,14 +61,16 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/aliasaf-web/novex/main/bo
 
 Then reboot, pick **Novex** in the login screen's session menu, and log in.
 
-Prefer to read the code first? The manual route is identical, and the
-installer is the same file:
+Prefer git, or want to read the code first? Same result, one line:
 
 ```sh
-git clone https://github.com/aliasaf-web/novex.git
-cd novex
-./install.sh              # installs packages, config, commands, session entry
+git clone https://github.com/aliasaf-web/novex.git && ./novex/install.sh
 ```
+
+(`git` comes with most Debian desktops; `sudo apt install -y git` if not.)
+
+Both routes end by running `novex-doctor` themselves and exit non-zero if a
+required piece is missing, so "installed" always means "checked".
 
 Useful flags:
 
