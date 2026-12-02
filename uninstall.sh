@@ -127,7 +127,7 @@ if [ -f "$SESSION_FILE" ]; then
     if [ -w /usr/share/wayland-sessions ]; then
         log "removing $SESSION_FILE"
         run rm -f "$SESSION_FILE"
-    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+    elif command -v sudo >/dev/null 2>&1; then
         log "removing $SESSION_FILE (sudo)"
         run sudo rm -f "$SESSION_FILE"
     else

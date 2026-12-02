@@ -267,9 +267,17 @@ if [ -d /usr/share/wayland-sessions ] && [ "$DRY_RUN" = "no" ]; then
     if [ -w /usr/share/wayland-sessions ]; then
         install -m 0644 "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"
         session_installed=yes
-    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-        sudo install -m 0644 "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"
-        session_installed=yes
+    elif command -v sudo >/dev/null 2>&1; then
+        # Ask for the password if needed: a fresh install has no cached sudo
+        # ticket, and silently falling back would hide the session from most
+        # greeters.
+        log "writing $SESSION_TARGET (needs root)"
+        if sudo install -m 0644 \
+            "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"; then
+            session_installed=yes
+        else
+            warn "sudo install failed; falling back to a user session file"
+        fi
     fi
 elif [ "$DRY_RUN" = "yes" ]; then
     printf '    would install session file to %s\n' "$SESSION_TARGET"
