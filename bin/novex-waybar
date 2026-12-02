@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Launch waybar. Desktop portals are started by sway config before this runs.
+# If waybar exits (e.g. portal timeout), restart it after a short delay so
+# the bottom bar comes back automatically.
+set -Eeuo pipefail
+
+# Ensure D-Bus session bus address is available to child processes.
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    if command -v dbus-launch >/dev/null 2>&1; then
+        eval "$(dbus-launch --sh-syntax 2>/dev/null || true)"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
+fi
+
+# Give portals a moment to register on D-Bus.
+sleep 1
+
+# Launch waybar; restart if it exits unexpectedly.
+while true; do
+    waybar || true
+    sleep 2
+done
