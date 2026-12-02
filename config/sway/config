@@ -140,13 +140,7 @@ exec udiskie --automount --notify
 exec novex-polkit-agent
 exec novex-idle
 exec novex-first-login
-
-# Windows 10-style bottom taskbar. Waybar is managed by Sway.
-bar {
-    id main
-    position bottom
-    swaybar_command waybar
-}
+exec waybar
 
 include ~/.config/sway/config.d/*.conf
 include ~/.config/sway/local.conf
