@@ -2,32 +2,45 @@
 # Launch waybar with desktop portals available on D-Bus.
 #
 # Waybar contacts org.freedesktop.portal.Desktop via D-Bus for system tray and
-# portal integration. On a bare Sway session the portal daemons may not be
-# running, causing waybar to time out and exit. This script starts the portals
-# first, waits for them to register, then starts waybar.
+# portal integration. On a bare Sway session (TTY1 login without a display
+# manager) the portal daemons may not be running, causing waybar to time out
+# and exit. This script ensures the D-Bus session bus is available, starts the
+# portals, waits for them to register, then launches waybar.
 set -Eeuo pipefail
 
-# Start xdg-desktop-portal if not already running.
-if ! pgrep -x xdg-desktop-portal >/dev/null 2>&1; then
-    for path in /usr/lib/xdg-desktop-portal /usr/libexec/xdg-desktop-portal; do
-        if [[ -x "$path" ]]; then
-            "$path" &
-            break
-        fi
-    done
+# Ensure D-Bus session bus address is available to child processes.
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    if command -v dbus-launch >/dev/null 2>&1; then
+        eval "$(dbus-launch --sh-syntax 2>/dev/null || true)"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
 fi
 
-# Start the wlroots backend portal if not already running.
-if ! pgrep -x xdg-desktop-portal-wlr >/dev/null 2>&1; then
-    for path in /usr/lib/xdg-desktop-portal-wlr /usr/libexec/xdg-desktop-portal-wlr; do
-        if [[ -x "$path" ]]; then
-            "$path" &
-            break
-        fi
-    done
+# Start desktop portals via systemd user instance (preferred).
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user start xdg-desktop-portal.service 2>/dev/null || true
+    systemctl --user start xdg-desktop-portal-wlr.service 2>/dev/null || true
 fi
 
-# Wait briefly for the portals to register on the D-Bus session bus.
-sleep 2
+# Fallback: start portals directly if systemd user isn't available or failed.
+for portal in xdg-desktop-portal xdg-desktop-portal-wlr; do
+    if ! pgrep -f "$portal" >/dev/null 2>&1; then
+        for path in /usr/lib/$portal /usr/libexec/$portal /usr/bin/$portal; do
+            if [[ -x "$path" ]]; then
+                "$path" &
+                break
+            fi
+        done
+    fi
+done
+
+# Wait for portals to register on D-Bus (poll instead of fixed sleep).
+for _ in $(seq 1 20); do
+    if pgrep -f "xdg-desktop-portal" >/dev/null 2>&1 \
+        && pgrep -f "xdg-desktop-portal-wlr" >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.5
+done
 
 exec waybar
