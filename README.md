@@ -31,6 +31,9 @@ wallpaper    swaybg    one procedurally generated image, four scale modes
   `~/.local/share/novex/uninstall.sh`, so undoing needs no download.
 - **A self check.** The installer ends by running `novex-doctor`, which reports
   what is present, what is missing and where each file is expected to live.
+- **An honest security note.** [docs/SECURITY.md](docs/SECURITY.md) lists what
+  runs with what privilege, what leaves the machine (nothing), the audit
+  findings and the risks that are accepted on purpose.
 
 ## Requirements
 
@@ -120,7 +123,7 @@ config/gtk-3.0/      GTK 3 palette overrides for ordinary applications
 config/gtk-4.0/      GTK 4 palette overrides (kept in sync by the tests)
 config/wayland-sessions/  display-manager entry
 assets/              wallpaper generator and the generated image
-docs/                install, key bindings, architecture, troubleshooting
+docs/                install, key bindings, architecture, troubleshooting, security
 tests/run-tests.sh   validation suite (no graphical session required)
 bootstrap.sh         one-command download-and-install wrapper
 install.sh           per-user installer

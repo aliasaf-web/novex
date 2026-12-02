@@ -82,15 +82,29 @@ BACKUP_MANIFEST=""
 
 remember() {
     # remember <source> <destination>
-    if [ -n "$INSTALLED_MANIFEST" ]; then
-        printf '%s\t%s\n' "$1" "$2" >>"$INSTALLED_MANIFEST"
+    # One destination per line, de-duplicated: repeated installs must not grow
+    # the manifest, and uninstall reads exactly this list.
+    [ -n "$INSTALLED_MANIFEST" ] || return 0
+    dest=$2
+    if [ -f "$INSTALLED_MANIFEST" ] && grep -qxF "$dest" "$INSTALLED_MANIFEST"; then
+        return 0
     fi
+    printf '%s\n' "$dest" >>"$INSTALLED_MANIFEST"
 }
 
 backup_if_needed() {
     # backup_if_needed <destination>
     dest=$1
     [ -e "$dest" ] || return 0
+
+    # If Novex put this file there on an earlier run, it is ours to replace:
+    # archiving it would make uninstall "restore" an old copy of Novex instead
+    # of the user's original file.
+    if [ -n "$PREVIOUSLY_INSTALLED" ] && [ -f "$PREVIOUSLY_INSTALLED" ] &&
+        grep -qxF "$dest" "$PREVIOUSLY_INSTALLED"; then
+        log "refreshing $dest (installed by Novex earlier)"
+        return 0
+    fi
     if [ "$FORCE" = "yes" ]; then
         warn "replacing $dest (--force, no backup)"
         return 0
@@ -200,6 +214,18 @@ case $PREFIX in
     /*) ;;
     *) die "--prefix must be an absolute path" ;;
 esac
+if [ "$PREFIX" = "/" ]; then
+    die "--prefix / would install into /etc and /usr; choose a user directory"
+fi
+case "/$PREFIX/" in
+    */../*) die "--prefix must not contain '..'" ;;
+esac
+if [ "$(id -u)" -eq 0 ] && [ "$PREFIX" = "${HOME:-/root}" ]; then
+    die "run install.sh as your normal user, not as root.
+
+It installs into the user's home directory and calls sudo itself for the parts
+that need root; as root it would install Novex into /root."
+fi
 
 CONFIG_DIR=$PREFIX/.config
 BIN_DIR=$PREFIX/.local/bin
@@ -232,12 +258,22 @@ else
     log "skipping package installation (--no-packages)"
 fi
 
+PREVIOUSLY_INSTALLED=""
 if [ "$DRY_RUN" = "no" ]; then
-    BACKUP_DIR=$STATE_DIR/backups/$TIMESTAMP
+    # Unique per run: two installs within the same second must not share a
+    # backup directory.
+    BACKUP_DIR=$STATE_DIR/backups/$TIMESTAMP-$$
     INSTALLED_MANIFEST=$STATE_DIR/installed.tsv
-    BACKUP_MANIFEST=$STATE_DIR/backups/$TIMESTAMP/manifest.tsv
+    PREVIOUSLY_INSTALLED=$STATE_DIR/.installed-before.tsv
+    BACKUP_MANIFEST=$BACKUP_DIR/manifest.tsv
     mkdir -p "$BACKUP_DIR" "$DATA_DIR/themes" "$DATA_DIR/novex/wallpapers" \
         "$CONFIG_DIR" "$BIN_DIR"
+    # Snapshot what we installed on earlier runs, before this run adds to it.
+    if [ -f "$INSTALLED_MANIFEST" ]; then
+        cp "$INSTALLED_MANIFEST" "$PREVIOUSLY_INSTALLED"
+    else
+        : >"$PREVIOUSLY_INSTALLED"
+    fi
     touch "$INSTALLED_MANIFEST" "$BACKUP_MANIFEST"
 fi
 

@@ -52,26 +52,36 @@ current() {
 
 step() {
     direction=$1
-    files=$(list_wallpapers)
-    if [ -z "$files" ]; then
+    tmp=$(mktemp) || {
+        echo "novex-wallpaper: cannot create a temporary file" >&2
+        exit 1
+    }
+    list_wallpapers >"$tmp"
+    count=$(wc -l <"$tmp")
+    if [ "$count" -eq 0 ]; then
+        rm -f "$tmp"
         echo "novex-wallpaper: no images in $image_dir" >&2
         exit 1
     fi
-    count=$(printf '%s\n' "$files" | wc -l)
+
+    # Read line by line: wallpaper filenames may contain spaces.
     active=$(current)
     index=0
     n=0
-    for f in $files; do
-        if [ "$f" = "$active" ]; then
+    while IFS= read -r file; do
+        if [ "$file" = "$active" ]; then
             index=$n
         fi
         n=$((n + 1))
-    done
+    done <"$tmp"
+
     case "$direction" in
         next) index=$(( (index + 1) % count )) ;;
         prev) index=$(( (index - 1 + count) % count )) ;;
     esac
-    target=$(printf '%s\n' "$files" | sed -n "$((index + 1))p")
+
+    target=$(sed -n "$((index + 1))p" "$tmp")
+    rm -f "$tmp"
     apply "$target"
 }
 
