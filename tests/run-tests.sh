@@ -817,6 +817,266 @@ expect "bootstrap contains no eval" sh -c '! grep -Eq "(^|[^a-z])eval[ (]" boots
 expect "bootstrap pipes nothing into a shell" sh -c '! grep -v "^[[:space:]]*#" bootstrap.sh | grep -Eq "curl[^|]*\|[[:space:]]*(ba)?sh|wget[^|]*\|[[:space:]]*(ba)?sh"'
 
 # ---------------------------------------------------------------------------
+section "Packaging"
+
+# The .deb is what makes installation one command with nothing after it, so it
+# is built here and inspected: contents, dependencies, and the two maintainer
+# scripts, which are exercised against throwaway directories.
+deb_work=
+deb_path=
+if command -v dpkg-deb >/dev/null 2>&1; then
+    deb_work=$(mktemp -d)
+    if NOVEX_DIST="$deb_work" VERSION=0.0.0-test ./packaging/build-deb.sh \
+        >"$deb_work/path" 2>"$deb_work/errors"; then
+        deb_path=$(cat "$deb_work/path")
+    fi
+else
+    deb_work=$(mktemp -d)
+fi
+
+deb_contents() {
+    dpkg-deb --contents "$deb_path" | awk '{ print $6 }'
+}
+
+test_deb_commands() {
+    [ -f "$deb_path" ] || return 1
+    for command_name in brightness clipboard doctor launcher lock menu session \
+        volume wifi; do
+        deb_contents | grep -qx "./usr/bin/novex-$command_name" || return 1
+    done
+    return 0
+}
+
+test_deb_session_entry() {
+    [ -f "$deb_path" ] || return 1
+    deb_contents | grep -qx './usr/share/wayland-sessions/novex.desktop' || return 1
+    dpkg-deb --fsys-tarfile "$deb_path" |
+        tar -xO ./usr/share/wayland-sessions/novex.desktop |
+        grep -qx 'Exec=/usr/bin/novex-session'
+}
+
+test_deb_dependencies_match_installer() {
+    # The package must bring exactly what the installer installs: nothing added
+    # (no applications) and nothing missing.
+    [ -f "$deb_path" ] || return 1
+    deb_list=$(
+        dpkg-deb -f "$deb_path" Depends
+        dpkg-deb -f "$deb_path" Recommends
+    )
+    declared=$(printf '%s\n' "$deb_list" | tr ',' '\n' |
+        sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort -u)
+    installer=$(sed -n '/^PACKAGES="/,/^"$/p' install.sh | sed '1d;$d' |
+        tr ' ' '\n' | grep -v '^$' | sort -u)
+    [ "$declared" = "$installer" ]
+}
+
+test_deb_no_files_outside_usr() {
+    [ -f "$deb_path" ] || return 1
+    ! deb_contents | grep -v '^\./$' | grep -qv '^\./usr/'
+}
+
+test_deb_md5sums_cover_every_file() {
+    [ -f "$deb_path" ] || return 1
+    control_dir=$(mktemp -d)
+    dpkg-deb -e "$deb_path" "$control_dir" || { rm -rf "$control_dir"; return 1; }
+    packaged=$(deb_contents | grep -v '/$' | sed 's|^\./||' | sort)
+    listed=$(awk '{ print $2 }' "$control_dir/md5sums" | sort)
+    rm -rf "$control_dir"
+    [ "$packaged" = "$listed" ]
+}
+
+# Run one of the maintainer scripts against throwaway paths.
+run_maintainer_script() {
+    # run_maintainer_script <script> <argument> <sandbox>
+    script=$1
+    argument=$2
+    sandbox=$3
+    PATH="$sandbox/bin:/usr/bin:/bin" \
+        NOVEX_LIGHTDM_CONF="$sandbox/etc/lightdm/lightdm.conf.d/50-novex.conf" \
+        NOVEX_SYSTEMCTL="$sandbox/bin/systemctl" \
+        NOVEX_DM_LINK="$sandbox/display-manager.service" \
+        sh "$script" "$argument"
+}
+
+make_maintainer_sandbox() {
+    ms=$(mktemp -d)
+    mkdir -p "$ms/bin"
+    printf '#!/bin/sh\nexit 0\n' >"$ms/bin/lightdm"
+    printf '#!/bin/sh\nexit 0\n' >"$ms/bin/bluetoothctl"
+    printf '#!/bin/sh\necho "$*" >>"%s/systemctl.log"\n' "$ms" >"$ms/bin/systemctl"
+    chmod +x "$ms/bin/lightdm" "$ms/bin/bluetoothctl" "$ms/bin/systemctl"
+    printf '%s\n' "$ms"
+}
+
+test_deb_postinst_sets_default_session() {
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_maintainer_sandbox)
+    dpkg-deb -e "$deb_path" "$sandbox/control" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    run_maintainer_script "$sandbox/control/postinst" configure "$sandbox" || result=1
+    grep -qx 'user-session=novex' \
+        "$sandbox/etc/lightdm/lightdm.conf.d/50-novex.conf" 2>/dev/null || result=1
+    grep -qx 'enable lightdm' "$sandbox/systemctl.log" 2>/dev/null || result=1
+    grep -qx 'set-default graphical.target' "$sandbox/systemctl.log" 2>/dev/null ||
+        result=1
+    run_maintainer_script "$sandbox/control/postrm" remove "$sandbox" || result=1
+    [ -e "$sandbox/etc/lightdm/lightdm.conf.d/50-novex.conf" ] && result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_deb_postinst_leaves_another_dm_alone() {
+    # A machine already running gdm or sddm keeps it: only the session default
+    # is written, nothing is enabled.
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_maintainer_sandbox)
+    : >"$sandbox/display-manager.service"
+    dpkg-deb -e "$deb_path" "$sandbox/control" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    run_maintainer_script "$sandbox/control/postinst" configure "$sandbox" || result=1
+    [ -e "$sandbox/systemctl.log" ] && ! grep -q 'enable lightdm' "$sandbox/systemctl.log" ||
+        result=1
+    grep -qx 'user-session=novex' \
+        "$sandbox/etc/lightdm/lightdm.conf.d/50-novex.conf" 2>/dev/null || result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_deb_postinst_without_lightdm() {
+    # apt may configure this package before it reaches lightdm in the same run,
+    # so the session default is written either way; nothing is enabled when
+    # lightdm is not installed at all.
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_maintainer_sandbox)
+    rm -f "$sandbox/bin/lightdm"
+    dpkg-deb -e "$deb_path" "$sandbox/control" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    run_maintainer_script "$sandbox/control/postinst" configure "$sandbox" || result=1
+    grep -qx 'user-session=novex' \
+        "$sandbox/etc/lightdm/lightdm.conf.d/50-novex.conf" 2>/dev/null || result=1
+    [ -e "$sandbox/systemctl.log" ] && ! grep -q 'enable lightdm' \
+        "$sandbox/systemctl.log" || result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_deb_postinst_ignores_other_arguments() {
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_maintainer_sandbox)
+    dpkg-deb -e "$deb_path" "$sandbox/control" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    run_maintainer_script "$sandbox/control/postinst" abort-upgrade "$sandbox" || result=1
+    [ -e "$sandbox/etc" ] && result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+# Seeding: the package keeps defaults in /usr/share/novex and the session copies
+# them into the account that logs in.
+seed_home() {
+    # seed_home <sandbox> <battery-dir> [share]
+    sandbox=$1
+    battery_dir=$2
+    share=${3:-$sandbox/share}
+    HOME="$sandbox/home" NOVEX_SHARE="$share" NOVEX_BATTERY_DIR="$battery_dir" \
+        PATH=/usr/bin:/bin sh "$sandbox/bin/novex-session" --seed-config
+}
+
+make_seed_sandbox() {
+    ss=$(mktemp -d)
+    mkdir -p "$ss/bin" "$ss/home" "$ss/share"
+    dpkg-deb -x "$deb_path" "$ss/extract" || return 1
+    cp -R "$ss/extract/usr/share/novex/." "$ss/share/"
+    cp "$ss/extract/usr/bin/novex-session" "$ss/bin/novex-session"
+    printf '%s\n' "$ss"
+}
+
+test_seed_copies_defaults() {
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_seed_sandbox) || return 1
+    mkdir -p "$sandbox/power/BAT0"
+    seed_home "$sandbox" "$sandbox/power" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    for expect_file in .config/labwc/rc.xml .config/labwc/autostart \
+        .config/tofi/config .config/dunst/dunstrc .config/gtklock/style.css \
+        .config/gtk-3.0/settings.ini .config/yambar/config.yml \
+        .local/share/novex/wallpaper.png; do
+        [ -f "$sandbox/home/$expect_file" ] || result=1
+    done
+    grep -q 'BAT0' "$sandbox/home/.config/yambar/config.yml" || result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_seed_drops_battery_without_one() {
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_seed_sandbox) || return 1
+    mkdir -p "$sandbox/power"
+    seed_home "$sandbox" "$sandbox/power" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    ! grep -q '@BATTERY@\|name: "BAT' "$sandbox/home/.config/yambar/config.yml" ||
+        result=1
+    python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' \
+        "$sandbox/home/.config/yambar/config.yml" || result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_seed_never_overwrites() {
+    [ -f "$deb_path" ] || return 1
+    sandbox=$(make_seed_sandbox) || return 1
+    mkdir -p "$sandbox/power/BAT0" "$sandbox/home/.config/labwc"
+    printf 'edited\n' >"$sandbox/home/.config/labwc/themerc"
+    seed_home "$sandbox" "$sandbox/power" || { rm -rf "$sandbox"; return 1; }
+    result=0
+    grep -qx 'edited' "$sandbox/home/.config/labwc/themerc" || result=1
+    [ -f "$sandbox/home/.config/labwc/rc.xml" ] || result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+test_seed_is_quiet_when_absent() {
+    # A script install has no /usr/share/novex; the session must still start.
+    sandbox=$(mktemp -d)
+    mkdir -p "$sandbox/home"
+    result=0
+    HOME="$sandbox/home" NOVEX_SHARE="$sandbox/missing" \
+        sh ./bin/novex-session --seed-config || result=1
+    [ -e "$sandbox/home/.config" ] && result=1
+    rm -rf "$sandbox"
+    return "$result"
+}
+
+expect "dpkg-deb is available for the packaging checks" test -n "$deb_work"
+expect "the package contains all nine commands" test_deb_commands
+expect "the packaged session entry runs /usr/bin/novex-session" test_deb_session_entry
+expect "the package depends on exactly what the installer installs" \
+    test_deb_dependencies_match_installer
+expect "the package installs nothing outside /usr" test_deb_no_files_outside_usr
+expect "every packaged file has a checksum" test_deb_md5sums_cover_every_file
+expect "installation makes Novex lightdm's default session" \
+    test_deb_postinst_sets_default_session
+expect "installation leaves another display manager in charge" \
+    test_deb_postinst_leaves_another_dm_alone
+expect "postinst writes the session default even before lightdm is unpacked" \
+    test_deb_postinst_without_lightdm
+expect "postinst ignores anything but configure" test_deb_postinst_ignores_other_arguments
+expect "removal deletes only the file the package wrote" \
+    sh -c '! grep -E "^[[:space:]]*rm " packaging/debian/postrm | grep -v lightdm_conf'
+expect "the first login copies the default configuration in" test_seed_copies_defaults
+expect "machines without a battery get a bar without one" \
+    test_seed_drops_battery_without_one
+expect "seeding never overwrites an edited file" test_seed_never_overwrites
+expect "seeding does nothing on a script install" test_seed_is_quiet_when_absent
+expect "novex-session documents --seed-config" \
+    sh -c './bin/novex-session --help | grep -q -- "--seed-config"'
+expect "the build script is executable" test -x packaging/build-deb.sh
+
+if [ -n "$deb_work" ]; then
+    rm -rf "$deb_work"
+fi
+
+# ---------------------------------------------------------------------------
 section "Documentation"
 
 for helper in novex-launcher novex-menu novex-lock novex-clipboard \

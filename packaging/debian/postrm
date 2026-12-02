@@ -1,0 +1,19 @@
+#!/bin/sh
+# Novex - removal.
+#
+# The only file this package generates outside /usr is the lightdm drop-in that
+# makes Novex the default session. It is not a conffile because it exists only
+# while the package does.
+
+set -e
+
+case "${1:-}" in
+    remove|purge) ;;
+    *) exit 0 ;;
+esac
+
+lightdm_conf=${NOVEX_LIGHTDM_CONF:-/etc/lightdm/lightdm.conf.d/50-novex.conf}
+rm -f "$lightdm_conf"
+rmdir "$(dirname -- "$lightdm_conf")" 2>/dev/null || true
+
+exit 0

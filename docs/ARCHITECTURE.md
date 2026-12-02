@@ -99,6 +99,26 @@ One palette is used by every component:
 The wallpaper is generated from the same colours by
 `assets/generate-wallpaper.py`, which uses only the Python standard library.
 
+## Two ways to install the same desktop
+
+The files are the desktop; there are two ways to put them on a machine.
+
+`install.sh` copies them into one account: configuration in `~/.config`,
+commands in `~/.local/bin`, the session wrapper in `/usr/local/bin`. It suits a
+checkout and it is what CI exercises.
+
+`packaging/build-deb.sh` builds a Debian package that carries the same files
+system-wide, because that is the only route where the installation finishes by
+itself: dpkg runs `postinst`, which registers the session with lightdm and
+makes it the default, and `postrm`, which takes that file away again. Novex
+ships its defaults in `/usr/share/novex` rather than in each home directory —
+`novex-session --seed-config` copies them in at first login, and only the files
+that are missing, so an edited configuration survives every upgrade.
+
+The dependency list is the same in both routes, and the test suite compares the
+package's `Depends`/`Recommends` against `PACKAGES` in `install.sh` so they
+cannot drift apart.
+
 ## Why these components
 
 - **labwc** — a small stacking compositor, Openbox-compatible configuration,
