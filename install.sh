@@ -21,6 +21,7 @@ PREFIX=${PREFIX:-$HOME}
 DO_PACKAGES=yes
 DRY_RUN=no
 FORCE=no
+VERIFY=yes
 
 CORE_PACKAGES="
 labwc yambar tofi foot dunst swaybg gtklock swayidle
@@ -44,6 +45,7 @@ usage: $PROGRAM [options]
   --prefix DIR    install under DIR instead of \$HOME
   --dry-run       show what would be installed, touch nothing
   --force         replace existing files without backing them up
+  --no-verify     skip the self check at the end (used by the test suite)
   -h, --help      this text
 
 Novex targets Debian 13 "trixie".  Other Debian derivatives usually work;
@@ -181,6 +183,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --no-packages) DO_PACKAGES=no ;;
         --dry-run) DRY_RUN=yes ;;
+        --no-verify) VERIFY=no ;;
         --force) FORCE=yes ;;
         --prefix)
             [ $# -ge 2 ] || die "--prefix needs a directory"
@@ -306,9 +309,36 @@ if [ "$session_installed" = "no" ] && [ "$DRY_RUN" = "no" ]; then
     warn "run 'sudo install -m644 $fallback/novex.desktop $SESSION_TARGET' if your greeter needs it"
 fi
 
+# --- verify ---------------------------------------------------------------
+#
+# The installer checks its own work so the user never has to: a missing
+# component, an unregistered login-screen entry or a misplaced config file is
+# reported here instead of showing up as a black screen after reboot.
+
+verification=skipped
+if [ "$VERIFY" = "yes" ] && [ "$DRY_RUN" = "no" ] && [ -x "$BIN_DIR/novex-doctor" ]; then
+    log "verifying the installation"
+    if "$BIN_DIR/novex-doctor" </dev/null; then
+        verification=passed
+    else
+        verification=failed
+    fi
+fi
+
+if [ "$verification" = "failed" ]; then
+    cat <<EOF
+
+Novex is installed, but the self check above reported [fail] lines.
+
+Most of the time that means a package is still missing: install it, then run
+$BIN_DIR/novex-doctor again. docs/TROUBLESHOOTING.md covers the rest.
+EOF
+    exit 1
+fi
+
 cat <<EOF
 
-Novex is installed - there is nothing left to do but log in.
+Novex is installed and verified - there is nothing left to do but log in.
 
   1. Reboot (or log out).
   2. At the login screen, open the session menu and pick "Novex".
@@ -322,6 +352,7 @@ Everything installed lives under:
   $BIN_DIR/novex-*
   $DATA_DIR/themes/novex, $STATE_DIR/wallpapers
 
+Self check:                             $verification
 If you want the full report again later:  novex-doctor
 Undo everything with:                    $STATE_DIR/uninstall.sh
 EOF

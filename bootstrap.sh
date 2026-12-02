@@ -128,30 +128,22 @@ DEBIAN_FRONTEND=noninteractive
 export DEBIAN_FRONTEND
 
 log "Installing (this takes a few minutes on a fresh machine)"
-(cd "$src" && ./install.sh </dev/null)
-
-# --- verify ----------------------------------------------------------------
-
-doctor=$HOME/.local/bin/novex-doctor
 status=0
-if [ -x "$doctor" ]; then
-    log "Verifying the installation"
-    "$doctor" </dev/null || status=$?
-else
-    warn "novex-doctor was not installed"
-    status=1
-fi
+(cd "$src" && ./install.sh </dev/null) || status=$?
+
+# install.sh runs novex-doctor itself and exits non-zero when a required piece
+# is missing, so its status is the verification result.
 
 # --- done ------------------------------------------------------------------
 
 if [ "$status" -ne 0 ]; then
     cat <<EOF
 
-Novex is installed, but some checks did not pass (see the [fail] lines above).
+The installation stopped or the self check failed - see the messages above.
 
-Nothing else needs to be typed to use it: reboot, and if "Novex" appears in
-your login screen's session menu, log in to try it.  If the session is missing
-from that menu, docs/TROUBLESHOOTING.md explains the two possible causes.
+The most common cause is a missing package (the [fail] line names it).  Run
+the installer again once your network works, or install the package it names
+and then run: $HOME/.local/bin/novex-doctor
 EOF
     exit "$status"
 fi

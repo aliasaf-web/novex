@@ -136,7 +136,13 @@ fails silently.
 | `assets/wallpapers/*.png` | `~/.local/share/novex/wallpapers/` |
 
 Install state lives in `~/.local/share/novex/`: `installed.tsv` (what was
-written) and `backups/<timestamp>/` (what was replaced, plus `manifest.tsv`).
+written), `uninstall.sh` (a copy, so undoing needs no download) and
+`backups/<timestamp>/` (what was replaced, plus `manifest.tsv`).
+
+`install.sh` ends by running `novex-doctor` against what it just wrote and
+exits non-zero when a required component is missing. That check is the reason
+both install routes (one-line `bootstrap.sh` and `git clone && ./novex/install.sh`)
+can be described as "install, reboot, log in" with no verification step.
 
 ## Reloading without logging out
 

@@ -37,8 +37,8 @@ curl -fsSL https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh
    unpacks it into a temporary directory;
 4. runs `install.sh` from that directory with `DEBIAN_FRONTEND=noninteractive`,
    so nothing can stop to ask a question;
-5. runs `novex-doctor` against the result and prints either "verified" or the
-   specific `[fail]` lines.
+5. inherits the installer's own self check, which runs `novex-doctor` and
+   either reports "verified" or exits non-zero with the specific `[fail]` lines.
 
 Nothing needs to be typed after it finishes: reboot, choose Novex at the login
 screen, log in.
@@ -49,16 +49,21 @@ Without `curl` (wget is usually present):
 bash -c "$(wget -qO- https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh)"
 ```
 
-### The manual route
+### The git route
 
-Identical result, if you prefer to inspect the code first:
+Same result in one line, no `cd` needed:
 
 ```sh
-git clone https://github.com/aliasaf-web/novex.git
-cd novex
-./install.sh --dry-run       # optional: read what will happen
-./install.sh
+git clone https://github.com/aliasaf-web/novex.git && ./novex/install.sh
 ```
+
+Add `--dry-run` to the end of that line to see the plan without changing
+anything. From inside a checkout, `./install.sh --no-packages` skips apt when
+the packages are already installed.
+
+Either way the installer finishes by running `novex-doctor` itself and exits
+non-zero if a required component is missing, so there is no separate
+verification step.
 
 The installer:
 
@@ -82,6 +87,7 @@ Flags:
 | `--prefix DIR` | you want a scratch install (used by the test suite) |
 | `--dry-run` | you want the plan without side effects |
 | `--force` | you have your own configs and no longer care about a backup |
+| `--no-verify` | skip the self check (used by the test suite) |
 
 ## 3. First login
 

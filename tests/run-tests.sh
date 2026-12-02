@@ -474,7 +474,7 @@ expect "uninstall.sh --help works" sh uninstall.sh --help
 # A real (package-free) install into a throwaway prefix must be complete and
 # reversible without touching $HOME.
 tmp_prefix=$(mktemp -d)
-if env HOME="$tmp_home" sh install.sh --no-packages --prefix "$tmp_prefix" >/dev/null 2>&1; then
+if env HOME="$tmp_home" sh install.sh --no-packages --no-verify --prefix "$tmp_prefix" >/dev/null 2>&1; then
     ok "install.sh installs into a clean prefix"
     expect "installed rc.xml is readable" test -r "$tmp_prefix/.config/labwc/rc.xml"
     expect "installed theme is in place" test -r "$tmp_prefix/.local/share/themes/novex/labwc/themerc"
