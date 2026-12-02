@@ -1,0 +1,53 @@
+#!/bin/sh
+# Novex - volume keys.
+#
+# Changes the default output volume through PipeWire/WirePlumber and shows the
+# new level as a notification.
+
+set -u
+
+usage() {
+    cat <<'EOF'
+usage: novex-volume up|down|mute
+
+Raises, lowers or mutes the default audio output by 5% and shows the new
+level. Bound to the laptop's volume keys.
+EOF
+}
+
+case "${1:-}" in
+    -h|--help|help)
+        usage
+        exit 0
+        ;;
+    up|down|mute) ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+
+if ! command -v wpctl >/dev/null 2>&1; then
+    exit 1
+fi
+
+case "$1" in
+    up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ >/dev/null 2>&1 ;;
+    down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- >/dev/null 2>&1 ;;
+    mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 ;;
+esac
+
+info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || info=""
+level=$(printf '%s\n' "$info" | awk '/Volume:/ { printf "%d", $2 * 100 }')
+[ -n "$level" ] || level=0
+
+summary="${level}%"
+case "$info" in
+    *MUTED*) summary="muted" ;;
+esac
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a Novex -t 1500 \
+        -h string:x-canonical-private-synchronous:volume \
+        -h int:value:"$level" "Volume" "$summary"
+fi

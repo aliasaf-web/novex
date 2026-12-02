@@ -1,0 +1,46 @@
+#!/bin/sh
+# Novex - session entry point.
+#
+# This is what the login screen runs (installed to /usr/local/bin). It sets up
+# the environment the rest of the desktop expects and then becomes labwc.
+
+set -u
+
+case "${1:-}" in
+    -h|--help)
+        cat <<'EOF'
+usage: novex-session
+
+Starts the Novex session. Run by the display manager; you should not need to
+run it by hand. From a text console it works too (Ctrl+Alt+F3, log in, run
+novex-session) if the login screen is unavailable.
+EOF
+        exit 0
+        ;;
+esac
+
+# The helpers live in ~/.local/bin. Greeters do not guarantee it is on PATH,
+# and the bar, the launcher and the key bindings all call them by name.
+PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH
+
+export XDG_CURRENT_DESKTOP=Novex
+export XDG_SESSION_DESKTOP=novex
+export XDG_SESSION_TYPE=wayland
+
+# Let the session bus and systemd user services see the session environment:
+# without this, notifications and clipboard handoff misbehave.
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd \
+        WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE PATH \
+        >/dev/null 2>&1 || true
+fi
+
+# Audio: start the user services now rather than waiting for the first sound
+# to trigger socket activation. Failure is not fatal - the desktop still runs.
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user start pipewire.socket pipewire.service wireplumber.service \
+        >/dev/null 2>&1 || true
+fi
+
+exec labwc

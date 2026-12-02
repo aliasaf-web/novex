@@ -1,0 +1,49 @@
+#!/bin/sh
+# Novex - launcher (Super+D).
+#
+# Lists installed applications when there are any, and otherwise behaves as a
+# run dialog so the desktop is still usable on a machine with no applications
+# installed at all.
+
+set -u
+
+case "${1:-}" in
+    -h|--help)
+        cat <<'EOF'
+usage: novex-launcher
+
+Opens the launcher. If applications are installed they are listed; otherwise
+type the name of a command to run it. Escape closes the launcher.
+EOF
+        exit 0
+        ;;
+esac
+
+# Are there any desktop entries to show?
+have_entries=no
+for dir in "$HOME/.local/share/applications" \
+           /usr/local/share/applications \
+           /usr/share/applications; do
+    if [ -d "$dir" ]; then
+        for file in "$dir"/*.desktop; do
+            if [ -f "$file" ]; then
+                have_entries=yes
+                break
+            fi
+        done
+    fi
+    [ "$have_entries" = yes ] && break
+done
+
+if [ "$have_entries" = yes ] && command -v tofi-drun >/dev/null 2>&1; then
+    # tofi-drun either launches the entry itself or prints its command,
+    # depending on configuration; both cases are handled below.
+    choice=$(tofi-drun) || exit 0
+elif command -v tofi-run >/dev/null 2>&1; then
+    choice=$(tofi-run) || exit 0
+else
+    exit 0
+fi
+
+[ -n "${choice:-}" ] || exit 0
+exec sh -c "$choice" >/dev/null 2>&1

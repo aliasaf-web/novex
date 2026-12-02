@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Novex
+Comment=A calm, keyboard-first desktop for Debian 13
+Exec=/usr/local/bin/novex-session
+DesktopNames=Novex

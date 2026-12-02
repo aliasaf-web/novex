@@ -1,0 +1,202 @@
+#!/bin/sh
+# Novex - self check.
+#
+# Verifies that everything the session needs is present and in the place the
+# session expects to find it. Run it from the text console (Ctrl+Alt+F3) when
+# the desktop will not start.
+#
+#   novex-doctor
+
+set -u
+
+case "${1:-}" in
+    -h|--help|help)
+        cat <<'EOF'
+usage: novex-doctor
+
+Checks the programs, configuration files, login-screen entry and hardware
+support that the Novex session needs, and exits non-zero if a required piece
+is missing.
+EOF
+        exit 0
+        ;;
+esac
+
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+failures=0
+
+ok() {
+    printf '  [ ok ] %s\n' "$1"
+}
+
+warn() {
+    printf '  [warn] %s\n' "$1"
+}
+
+bad() {
+    printf '  [fail] %s\n' "$1"
+    failures=$((failures + 1))
+}
+
+check_program() {
+    if command -v "$2" >/dev/null 2>&1; then
+        ok "$1 ($2)"
+    else
+        bad "$1 missing: install the package providing '$2'"
+    fi
+}
+
+check_file() {
+    if [ -f "$1" ]; then
+        ok "${2:-$1}"
+    else
+        bad "${2:-$1} missing ($1)"
+    fi
+}
+
+echo "Novex self check"
+echo
+echo "Desktop programs"
+check_program "compositor" labwc
+check_program "status bar" yambar
+check_program "launcher" tofi
+check_program "wallpaper" swaybg
+check_program "notifications" dunst
+check_program "lock screen" gtklock
+check_program "idle management" swayidle
+check_program "display power" wlopm
+check_program "clipboard history" cliphist
+check_program "clipboard" wl-copy
+echo
+
+echo "System programs"
+check_program "audio control" wpctl
+check_program "network control" nmcli
+check_program "brightness" brightnessctl
+echo
+
+echo "Novex commands"
+for helper in novex-session novex-launcher novex-menu novex-lock \
+              novex-clipboard novex-volume novex-brightness novex-wifi; do
+    check_program "$helper" "$helper"
+done
+echo
+
+echo "Configuration"
+check_file "$config_home/labwc/rc.xml"
+check_file "$config_home/labwc/menu.xml"
+check_file "$config_home/labwc/autostart"
+check_file "$config_home/labwc/environment"
+check_file "$config_home/labwc/themerc"
+check_file "$config_home/yambar/config.yml"
+check_file "$config_home/tofi/config"
+check_file "$config_home/dunst/dunstrc"
+check_file "$config_home/gtklock/style.css"
+check_file "$config_home/gtk-3.0/settings.ini"
+check_file "$data_home/novex/wallpaper.png" "wallpaper"
+echo
+
+echo "Login screen"
+system_session=/usr/share/wayland-sessions/novex.desktop
+user_session=$data_home/wayland-sessions/novex.desktop
+
+greeter=
+for candidate in lightdm gdm3 gdm sddm greetd ly; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        greeter=$candidate
+        break
+    fi
+done
+
+if [ -n "$greeter" ]; then
+    ok "display manager present ($greeter)"
+else
+    warn "no display manager found - nothing will offer Novex at boot"
+    warn "install one with: sudo apt install -y lightdm lightdm-gtk-greeter"
+    warn "or start the session from a text console with: novex-session"
+fi
+
+if [ "$greeter" = lightdm ] && command -v systemctl >/dev/null 2>&1; then
+    if systemctl is-enabled lightdm >/dev/null 2>&1; then
+        ok "lightdm is enabled at boot"
+    else
+        warn "lightdm is installed but not enabled: sudo systemctl enable lightdm"
+    fi
+fi
+
+if [ -f "$system_session" ]; then
+    ok "session registered ($system_session)"
+elif [ -f "$user_session" ]; then
+    warn "session entry only in $user_session - most greeters ignore that path"
+    warn "run: sudo install -D -m644 $user_session $system_session"
+else
+    bad "no session entry found; the login screen will not offer Novex"
+fi
+echo
+
+echo "Hardware"
+dri_found=no
+for dir in /usr/lib/x86_64-linux-gnu/dri /usr/lib/aarch64-linux-gnu/dri /usr/lib/dri; do
+    if [ -d "$dir" ]; then
+        for driver in "$dir"/*_dri.so; do
+            if [ -f "$driver" ]; then
+                dri_found=yes
+                break
+            fi
+        done
+    fi
+    [ "$dri_found" = yes ] && break
+done
+if [ "$dri_found" = yes ]; then
+    ok "graphics drivers present"
+else
+    bad "no graphics drivers found: install libgl1-mesa-dri (or your vendor driver)"
+fi
+
+battery=
+for candidate in /sys/class/power_supply/BAT* /sys/class/power_supply/CMB*; do
+    if [ -d "$candidate" ]; then
+        battery=$candidate
+        break
+    fi
+done
+if [ -n "$battery" ]; then
+    ok "battery present ($(basename "$battery"))"
+else
+    warn "no battery found - the bar hides the battery, as on a desktop"
+fi
+
+if command -v rfkill >/dev/null 2>&1; then
+    blocked=$(rfkill list 2>/dev/null | grep -c 'blocked: yes') || blocked=0
+    if [ "$blocked" -gt 0 ]; then
+        warn "$blocked radio(s) blocked; Wi-Fi or Bluetooth may be off"
+    else
+        ok "wireless radios not blocked"
+    fi
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    if systemctl is-active bluetooth >/dev/null 2>&1; then
+        ok "bluetooth service running"
+    else
+        warn "bluetooth service not running: sudo systemctl enable --now bluetooth"
+    fi
+fi
+
+if command -v wpctl >/dev/null 2>&1; then
+    if wpctl status >/dev/null 2>&1; then
+        ok "audio server reachable"
+    else
+        warn "audio server not running yet (normal before you log in)"
+    fi
+fi
+echo
+
+if [ "$failures" -eq 0 ]; then
+    echo "All required checks passed."
+    exit 0
+fi
+
+printf '%d required check(s) failed. See docs/TROUBLESHOOTING.md.\n' "$failures" >&2
+exit 1
