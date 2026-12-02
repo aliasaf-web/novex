@@ -14,6 +14,24 @@ A `[fail]` from the doctor is not the same as a failed install: the installer
 finishes, then checks itself, and exits non-zero if that check complains. The
 summary above the complaint still tells you where the uninstaller is.
 
+## I logged in and got an empty screen with a terminal
+
+That is LightDM's "Default Xsession", not Novex: an X session with no window
+manager, showing the terminal fallback on the greeter's wallpaper. It happens
+when LightDM preselects its own session instead of ours.
+
+Log out, click the session chooser at the top right of the login screen, and
+choose **Novex**. To make that permanent, re-run `./install.sh` — it writes
+`/etc/lightdm/lightdm.conf.d/50-novex.conf` with `user-session=novex`.
+
+Check which session you are in at any time with:
+
+```sh
+echo "$XDG_SESSION_DESKTOP"     # novex, or lightdm-xsession
+```
+
+`novex-doctor` also reports it: "the login screen starts Novex by default".
+
 ## The session is not in the login screen
 
 1. Check the session file exists:

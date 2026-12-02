@@ -134,9 +134,9 @@ system_list=$STATE_DIR/system-files.tsv
 if [ -f "$system_list" ]; then
     while IFS= read -r file; do
         [ -n "$file" ] || continue
-        # Only ever remove the two files Novex creates, whatever the list says.
+        # Only ever remove the files Novex creates, whatever the list says.
         case "$file" in
-            */novex-session|*/novex.desktop) ;;
+            */novex-session|*/novex.desktop|*/50-novex.conf) ;;
             *)
                 warn "unexpected entry in the system file list, leaving it: $file"
                 continue

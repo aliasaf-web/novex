@@ -501,6 +501,7 @@ run_install() {
     NOVEX_SESSION_DIR="$sandbox/sessions" \
     NOVEX_SYSTEM_BIN="$sandbox/system-bin" \
     NOVEX_BATTERY_DIR="$sandbox/power" \
+    NOVEX_LIGHTDM_CONF="$sandbox/lightdm/50-novex.conf" \
     NOVEX_OS_RELEASE="$REPO_ROOT/tests/os-release-debian-13" \
     ./install.sh --no-packages --no-verify --prefix "$sandbox/prefix" "$@" \
         >"$sandbox/install.log" 2>&1
@@ -512,6 +513,7 @@ run_uninstall() {
     PATH="$sandbox/bin:$PATH" \
     NOVEX_SESSION_DIR="$sandbox/sessions" \
     NOVEX_SYSTEM_BIN="$sandbox/system-bin" \
+    NOVEX_LIGHTDM_CONF="$sandbox/lightdm/50-novex.conf" \
     "$sandbox/prefix/.local/share/novex/uninstall.sh" --prefix "$sandbox/prefix" "$@" \
         >"$sandbox/uninstall.log" 2>&1
 }
@@ -592,6 +594,24 @@ test_doctor_finds_helpers_without_local_bin_on_path() {
         grep -Eq "\[fail\] novex-(launcher|menu|lock|clipboard|volume|brightness|wifi) missing" &&
         return 1
     return 0
+}
+
+test_lightdm_default_session() {
+    # lightdm ships its own empty "Default Xsession" and preselects it unless
+    # told otherwise: a fresh machine must boot into Novex, not into an X
+    # session with nothing in it.
+    make_sandbox
+    printf '#!/bin/sh\nexit 0\n' >"$SANDBOX/bin/lightdm"
+    chmod +x "$SANDBOX/bin/lightdm"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    conf=$SANDBOX/lightdm/50-novex.conf
+    result=0
+    grep -qx 'user-session=novex' "$conf" 2>/dev/null || result=1
+    grep -qxF "$conf" "$SANDBOX/prefix/.local/share/novex/system-files.tsv" 2>/dev/null || result=1
+    run_uninstall "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    [ -e "$conf" ] && result=1
+    rm -rf "$SANDBOX"
+    return "$result"
 }
 
 test_preexisting_config_is_replaced() {
@@ -735,6 +755,7 @@ expect "installer writes the full desktop" test_install_writes_config
 expect "reinstalling archives nothing of its own" test_reinstall_archives_nothing
 expect "edited configuration is archived before it is replaced" test_edited_config_is_archived
 expect "a config that already existed is replaced, not skipped" test_preexisting_config_is_replaced
+expect "lightdm defaults to Novex, and the drop-in is removed again" test_lightdm_default_session
 expect "failed self check still prints the undo path" test_summary_survives_failed_check
 expect "doctor finds the helpers without ~/.local/bin on PATH" \
     test_doctor_finds_helpers_without_local_bin_on_path
