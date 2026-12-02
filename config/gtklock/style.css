@@ -1,0 +1,61 @@
+/* Novex - lock screen (gtklock).
+   Palette: base #14121a, surface #1d1a26, border #39344a, text #ecebf2,
+   muted #9a94ab, accent #f0b26b, danger #e8697f. */
+
+window {
+  background-color: #14121a;
+  color: #ecebf2;
+  font-family: "Inter";
+  font-size: 14px;
+}
+
+#time {
+  font-size: 56px;
+  color: #ecebf2;
+}
+
+#date {
+  font-size: 14px;
+  color: #9a94ab;
+}
+
+entry {
+  background-color: #1d1a26;
+  color: #ecebf2;
+  border: 1px solid #39344a;
+  border-radius: 6px;
+  padding: 8px 12px;
+  caret-color: #f0b26b;
+}
+
+entry:focus {
+  border-color: #f0b26b;
+}
+
+#input-label {
+  color: #9a94ab;
+  font-size: 12px;
+}
+
+#error-label {
+  color: #e8697f;
+  font-size: 12px;
+}
+
+button {
+  background-color: #1d1a26;
+  color: #ecebf2;
+  border: 1px solid #39344a;
+  border-radius: 6px;
+  padding: 6px 14px;
+}
+
+button:hover {
+  background-color: #262234;
+  color: #f0b26b;
+}
+
+#unlock-button {
+  border-color: #f0b26b;
+  color: #f0b26b;
+}

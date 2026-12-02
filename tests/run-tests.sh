@@ -1,0 +1,714 @@
+#!/bin/sh
+# Novex - test suite.
+# The checks below are invoked through expect()/expect_not(), so some
+# functions look unused to a linter, and a few checks are deliberately
+# single-quoted so that they expand inside the shell they start.
+# shellcheck disable=SC2016,SC2329
+#
+# Everything here runs without a graphical session: it validates the files that
+# make up the desktop (shell syntax, XML/YAML/INI parsing, palette consistency,
+# package list, key-binding documentation) and exercises the installer and the
+# uninstaller against throwaway directories.
+#
+#   ./tests/run-tests.sh          run everything
+#   ./tests/run-tests.sh -v       also print each passing check
+
+set -u
+
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
+cd "$REPO_ROOT" || exit 1
+
+VERBOSE=no
+[ "${1:-}" = "-v" ] && VERBOSE=yes
+
+PASS=0
+FAIL=0
+FAILED_NAMES=""
+
+ok() {
+    PASS=$((PASS + 1))
+    [ "$VERBOSE" = yes ] && printf '  ok    %s\n' "$1"
+    return 0
+}
+
+no() {
+    FAIL=$((FAIL + 1))
+    FAILED_NAMES="$FAILED_NAMES
+  - $1"
+    printf '  FAIL  %s\n' "$1"
+}
+
+section() {
+    printf '\n%s\n' "$1"
+}
+
+# expect <description> <command...>
+expect() {
+    desc=$1
+    shift
+    if "$@" >/dev/null 2>&1; then
+        ok "$desc"
+    else
+        no "$desc"
+    fi
+}
+
+# expect_not <description> <command...>
+expect_not() {
+    desc=$1
+    shift
+    if "$@" >/dev/null 2>&1; then
+        no "$desc"
+    else
+        ok "$desc"
+    fi
+}
+
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'error: python3 is required to run the tests\n' >&2
+    exit 1
+fi
+
+if ! python3 -c 'import yaml' >/dev/null 2>&1; then
+    printf 'error: python3 yaml module is required (python3-yaml)\n' >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+section "Repository layout"
+
+for file in README.md LICENSE Makefile install.sh uninstall.sh bootstrap.sh \
+            .github/workflows/ci.yml \
+            assets/wallpaper.png assets/generate-wallpaper.py \
+            config/labwc/rc.xml config/labwc/menu.xml config/labwc/autostart \
+            config/labwc/environment config/labwc/themerc \
+            config/yambar/config.yml config/tofi/config config/dunst/dunstrc \
+            config/gtklock/style.css config/gtk-3.0/settings.ini \
+            config/wayland-sessions/novex.desktop \
+            docs/INSTALL.md docs/ARCHITECTURE.md docs/KEYBINDINGS.md \
+            docs/TROUBLESHOOTING.md; do
+    expect "file exists: $file" test -s "$file"
+done
+
+for helper in novex-session novex-launcher novex-menu novex-lock \
+              novex-clipboard novex-volume novex-brightness novex-wifi \
+              novex-doctor; do
+    expect "$helper is executable" test -x "bin/$helper"
+done
+
+expect "no CRLF line endings" sh -c '! grep -rlI "$(printf "\r")" . --exclude-dir=.git >/dev/null 2>&1'
+
+# ---------------------------------------------------------------------------
+section "Shell syntax"
+
+for script in install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; do
+    expect "syntax: $script" sh -n "$script"
+done
+
+for script in install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; do
+    # shellcheck disable=SC2016
+    expect "$script starts with a POSIX sh shebang" sh -c 'head -n 1 "$1" | grep -qx "#!/bin/sh"' sh "$script"
+done
+
+if command -v shellcheck >/dev/null 2>&1; then
+    for script in install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; do
+        expect "shellcheck: $script" shellcheck -S warning "$script"
+    done
+else
+    printf '  (shellcheck not installed, skipping)\n'
+fi
+
+for script in bin/novex-*; do
+    expect "$(basename "$script") answers --help" "$script" --help
+done
+
+# ---------------------------------------------------------------------------
+section "Configuration parses"
+
+expect "labwc rc.xml is valid XML" python3 -c 'import xml.etree.ElementTree as E; E.parse("config/labwc/rc.xml")'
+expect "labwc menu.xml is valid XML" python3 -c 'import xml.etree.ElementTree as E; E.parse("config/labwc/menu.xml")'
+
+expect "yambar config is valid YAML" python3 -c 'import yaml; yaml.safe_load(open("config/yambar/config.yml"))'
+expect "yambar bar has height, location and background" python3 -c '
+import yaml
+bar = yaml.safe_load(open("config/yambar/config.yml"))["bar"]
+for key in ("height", "location", "background"):
+    assert key in bar, key
+assert bar["location"] in ("top", "bottom")
+'
+expect "yambar uses string particles for content" python3 -c '
+import yaml
+bar = yambar = yaml.safe_load(open("config/yambar/config.yml"))["bar"]
+for module in bar["left"] + bar["right"]:
+    assert isinstance(module, dict)
+    (name, body), = module.items()
+    assert "content" in body, name
+    content = body["content"]
+    if "string" in content:
+        assert "text" in content["string"], name
+'
+expect "dunst configuration parses" python3 -c '
+import configparser
+parser = configparser.ConfigParser(interpolation=None)
+parser.read("config/dunst/dunstrc")
+assert "global" in parser
+assert "font" in parser["global"]
+'
+expect "gtk settings parse" python3 -c '
+import configparser
+parser = configparser.ConfigParser(interpolation=None)
+parser.read("config/gtk-3.0/settings.ini")
+assert "Settings" in parser
+'
+expect "gtklock stylesheet has balanced braces" python3 -c '
+css = open("config/gtklock/style.css").read()
+assert css.count("{") == css.count("}")
+assert css.count("{") > 0
+'
+expect "tofi config is key = value" python3 -c '
+for line in open("config/tofi/config"):
+    line = line.strip()
+    if not line or line.startswith("#"):
+        continue
+    assert "=" in line, line
+'
+expect "session desktop file is valid" python3 -c '
+import configparser
+parser = configparser.ConfigParser(interpolation=None)
+parser.read("config/wayland-sessions/novex.desktop")
+entry = parser["Desktop Entry"]
+assert entry["Name"] == "Novex"
+assert entry["Type"] == "Application"
+assert entry["Exec"] == "/usr/local/bin/novex-session", entry["Exec"]
+'
+
+# ---------------------------------------------------------------------------
+section "Palette"
+
+ACCENT=f0b26b
+for file in config/labwc/themerc config/yambar/config.yml config/tofi/config \
+            config/dunst/dunstrc config/gtklock/style.css; do
+    expect "accent colour in $file" grep -qi "$ACCENT" "$file"
+done
+
+expect "wallpaper is a PNG" python3 -c '
+import struct
+data = open("assets/wallpaper.png", "rb").read()
+assert data[:8] == b"\x89PNG\r\n\x1a\n"
+width, height = struct.unpack(">II", data[16:24])
+assert (width, height) == (1280, 720), (width, height)
+assert data[-8:-4] == b"IEND"
+'
+
+# ---------------------------------------------------------------------------
+section "Package list"
+
+packages_from_installer() {
+    sed -n '/^PACKAGES="/,/^"$/p' install.sh | sed '1d;$d' | tr ' ' '\n' | grep -v '^$'
+}
+
+expect "29 packages" sh -c '[ "$(sed -n "/^PACKAGES=\"/,/^\"$/p" install.sh | sed "1d;\$d" | tr " " "\n" | grep -cv "^$")" -eq 29 ]'
+
+expect "no duplicate packages" sh -c '
+packages=$(sed -n "/^PACKAGES=\"/,/^\"$/p" install.sh | sed "1d;\$d" | tr " " "\n" | grep -v "^$")
+duplicates=$(printf "%s\n" "$packages" | sort | uniq -d | wc -l)
+[ "$duplicates" -eq 0 ]
+'
+
+# The whole point of this build: a desktop with no applications in it.
+for app in foot firefox firefox-esr thunar imv mousepad mpv pavucontrol \
+           nwg-look gnome-keyring xterm alacritty kitty vim nano emacs \
+           libreoffice thunderbird chromium; do
+    expect_not "no application installed: $app" sh -c "printf '%s\n' \$(sed -n '/^PACKAGES=\"/,/^\"\$/p' install.sh | sed '1d;\$d') | grep -qx '$app'"
+done
+
+for package in labwc yambar tofi swaybg dunst gtklock swayidle wlopm \
+               wl-clipboard cliphist pipewire pipewire-pulse wireplumber \
+               alsa-ucm-conf network-manager rfkill wireless-regdb bluez \
+               libspa-0.2-bluetooth brightnessctl dbus-user-session \
+               libnotify-bin polkitd lightdm lightdm-gtk-greeter fonts-inter \
+               fonts-dejavu-core libgl1-mesa-dri systemd-timesyncd; do
+    expect "package present: $package" sh -c "printf '%s\n' \$(sed -n '/^PACKAGES=\"/,/^\"\$/p' install.sh | sed '1d;\$d') | grep -qx '$package'"
+done
+
+# ---------------------------------------------------------------------------
+section "Key bindings"
+
+expect "rc.xml defines no built-in keyboard defaults" sh -c '! grep -q "<default/>" config/labwc/rc.xml'
+
+expect "key bindings are documented" python3 - <<'PY'
+import re
+import sys
+
+xml = open("config/labwc/rc.xml").read()
+doc = open("docs/KEYBINDINGS.md").read()
+
+modifiers = {"W": "Super", "A": "Alt", "S": "Shift", "C": "Ctrl"}
+
+def human(key):
+    parts = key.split("-")
+    out = []
+    for part in parts:
+        out.append(modifiers.get(part, part.upper() if len(part) == 1 else part))
+    return "+".join(out)
+
+missing = []
+for key in re.findall(r'keybind key="([^"]+)"', xml):
+    if key.startswith("XF86"):
+        continue
+    name = human(key)
+    if "`%s`" % name not in doc:
+        missing.append(name)
+
+if missing:
+    print("undocumented bindings:", ", ".join(missing))
+    sys.exit(1)
+PY
+
+expect "touchpad tap-to-click enabled" grep -q "<tap>yes</tap>" config/labwc/rc.xml
+expect "touchpad scrolling configured" grep -q "naturalScroll" config/labwc/rc.xml
+expect "keyboard layout is set" grep -q "XKB_DEFAULT_LAYOUT" config/labwc/environment
+
+expect "every bound command is a Novex command" python3 - <<'PY'
+import os
+import re
+import sys
+
+xml = open("config/labwc/rc.xml").read() + open("config/labwc/menu.xml").read()
+commands = re.findall(r"<command>([^<]+)</command>", xml)
+missing = []
+for command in commands:
+    program = command.split()[0]
+    if not program.startswith("novex-"):
+        missing.append("%s (not a novex command)" % program)
+    elif not os.path.exists(os.path.join("bin", program)):
+        missing.append("%s (missing from bin/)" % program)
+if missing:
+    print("unresolved commands:", ", ".join(missing))
+    sys.exit(1)
+PY
+
+expect "autostart starts nothing that is not installed" python3 - <<'PY'
+import re
+import sys
+
+autostart = open("config/labwc/autostart").read()
+packages = open("install.sh").read()
+binary = {
+    "yambar": "yambar",
+    "swaybg": "swaybg",
+    "dunst": "dunst",
+    "wl-paste": "wl-clipboard",
+    "swayidle": "swayidle",
+}
+used = set(re.findall(r"^\s*start '\S+'\s+([a-z-]+)", autostart, re.M))
+if not used:
+    print("no start lines found in autostart")
+    sys.exit(1)
+unknown = [name for name in used if name not in binary]
+if unknown:
+    print("unknown program:", unknown)
+    sys.exit(1)
+for name in used:
+    if binary[name] not in packages:
+        print("%s is started but %s is not installed" % (name, binary[name]))
+        sys.exit(1)
+PY
+
+expect "no application is bound to a key" sh -c '! grep -Eq ">(foot|firefox|thunar|mpv|xterm)<" config/labwc/rc.xml config/labwc/menu.xml'
+
+# ---------------------------------------------------------------------------
+section "Desktop configuration details"
+
+expect "four desktops are defined" python3 - <<'PY'
+import xml.etree.ElementTree as E
+
+ns = {"o": "http://openbox.org/3.4/rc"}
+root = E.parse("config/labwc/rc.xml").getroot()
+desktops = root.find("o:desktops", ns)
+assert desktops is not None, "no <desktops>"
+names = desktops.findall("o:names/o:name", ns)
+assert len(names) >= 4 or int(desktops.get("number", "1")) >= 4, "fewer than four desktops"
+PY
+
+expect "every desktop key binding reaches a real desktop" python3 - <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as E
+
+ns = {"o": "http://openbox.org/3.4/rc"}
+root = E.parse("config/labwc/rc.xml").getroot()
+desktops = root.find("o:desktops", ns)
+count = max(len(desktops.findall("o:names/o:name", ns)) if desktops is not None else 1,
+            int(desktops.get("number", "1")) if desktops is not None else 1)
+
+bad = []
+for action in root.iter("{http://openbox.org/3.4/rc}action"):
+    if action.get("name") in ("GoToDesktop", "SendToDesktop"):
+        target = int(action.get("to", "1"))
+        if target > count:
+            bad.append(target)
+if bad:
+    print("bindings to non-existent desktops:", bad)
+    sys.exit(1)
+PY
+
+expect "libinput categories are valid" python3 - <<'PY'
+import sys
+import xml.etree.ElementTree as E
+
+ns = {"o": "http://openbox.org/3.4/rc"}
+root = E.parse("config/labwc/rc.xml").getroot()
+valid = {"touch", "touchpad", "non-touch", "default"}
+for device in root.iter("{http://openbox.org/3.4/rc}device"):
+    category = device.get("category")
+    if category and category not in valid:
+        # Anything else is matched as a device *name*, which silently never
+        # matches a generic device like a mouse.
+        print("unknown libinput category:", category)
+        sys.exit(1)
+PY
+
+expect "no unsupported placement or focus options" python3 - <<'PY'
+import sys
+import xml.etree.ElementTree as E
+
+ns = {"o": "http://openbox.org/3.4/rc"}
+root = E.parse("config/labwc/rc.xml").getroot()
+placement = root.find("o:placement", ns)
+if placement is not None and placement.find("o:center", ns) is not None:
+    print("<placement><center> is not a labwc option")
+    sys.exit(1)
+focus = root.find("o:focus", ns)
+if focus is not None and focus.find("o:focusNew", ns) is not None:
+    print("<focus><focusNew> is not a labwc option")
+    sys.exit(1)
+theme = root.find("o:theme", ns)
+if theme is not None and theme.find("o:name", ns) is not None:
+    print("<theme><name> would bypass the shipped themerc")
+    sys.exit(1)
+PY
+
+expect "idle commands escape the output glob" grep -q 'wlopm --off \\\*' config/labwc/autostart
+
+# ---------------------------------------------------------------------------
+section "Programs used are installed"
+
+expect "every program a command calls is in the package list" python3 - <<'PY'
+import sys
+
+packages = open("install.sh").read()
+
+# program -> package that provides it
+provided = {
+    "labwc": "labwc",
+    "yambar": "yambar",
+    "tofi": "tofi",
+    "tofi-run": "tofi",
+    "tofi-drun": "tofi",
+    "swaybg": "swaybg",
+    "dunst": "dunst",
+    "gtklock": "gtklock",
+    "swayidle": "swayidle",
+    "wlopm": "wlopm",
+    "cliphist": "cliphist",
+    "wl-copy": "wl-clipboard",
+    "wl-paste": "wl-clipboard",
+    "wpctl": "wireplumber",
+    "notify-send": "libnotify-bin",
+    "brightnessctl": "brightnessctl",
+    "nmcli": "network-manager",
+    "rfkill": "rfkill",
+}
+
+sources = ["config/labwc/autostart", "config/labwc/menu.xml", "config/labwc/rc.xml"]
+import glob
+sources += sorted(glob.glob("bin/novex-*"))
+text = "".join(open(path).read() for path in sources)
+
+missing = []
+for program, package in provided.items():
+    if program in text and package not in packages:
+        missing.append("%s needs %s" % (program, package))
+    if package not in packages:
+        missing.append("package %s is not installed" % package)
+if missing:
+    print("; ".join(sorted(set(missing))))
+    sys.exit(1)
+PY
+
+# ---------------------------------------------------------------------------
+section "Installer"
+
+make_sandbox() {
+    # Sets SANDBOX; creates a fake sudo that behaves like sudo for this test.
+    SANDBOX=$(mktemp -d)
+    mkdir -p "$SANDBOX/bin" "$SANDBOX/system-bin" "$SANDBOX/prefix"
+    cat >"$SANDBOX/bin/sudo" <<'STUB'
+#!/bin/sh
+[ "${1:-}" = "-v" ] && exit 0
+exec "$@"
+STUB
+    chmod +x "$SANDBOX/bin/sudo"
+}
+
+run_install() {
+    # run_install <sandbox> [args...]
+    sandbox=$1
+    shift
+    PATH="$sandbox/bin:$PATH" \
+    NOVEX_SESSION_DIR="$sandbox/sessions" \
+    NOVEX_SYSTEM_BIN="$sandbox/system-bin" \
+    NOVEX_BATTERY_DIR="$sandbox/power" \
+    NOVEX_OS_RELEASE="$REPO_ROOT/tests/os-release-debian-13" \
+    ./install.sh --no-packages --no-verify --prefix "$sandbox/prefix" "$@" \
+        >"$sandbox/install.log" 2>&1
+}
+
+run_uninstall() {
+    sandbox=$1
+    shift
+    PATH="$sandbox/bin:$PATH" \
+    NOVEX_SESSION_DIR="$sandbox/sessions" \
+    NOVEX_SYSTEM_BIN="$sandbox/system-bin" \
+    "$sandbox/prefix/.local/share/novex/uninstall.sh" --prefix "$sandbox/prefix" "$@" \
+        >"$sandbox/uninstall.log" 2>&1
+}
+
+test_dry_run() {
+    root=$(mktemp -d)
+    ./install.sh --dry-run --prefix "$root/prefix" >"$root/log" 2>&1
+    status=$?
+    if [ "$status" -ne 0 ] || [ -e "$root/prefix/.config" ]; then
+        rm -rf "$root"
+        return 1
+    fi
+    grep -q 'would install' "$root/log" || { rm -rf "$root"; return 1; }
+    rm -rf "$root"
+    return 0
+}
+
+test_install_writes_config() {
+    make_sandbox
+    if ! run_install "$SANDBOX"; then
+        rm -rf "$SANDBOX"
+        return 1
+    fi
+    result=0
+    for file in .config/labwc/rc.xml .config/labwc/autostart \
+                .config/yambar/config.yml .config/tofi/config \
+                .config/dunst/dunstrc .config/gtklock/style.css \
+                .config/gtk-3.0/settings.ini \
+                .local/bin/novex-doctor .local/share/novex/wallpaper.png \
+                .local/share/novex/uninstall.sh .local/share/novex/installed.tsv; do
+        [ -f "$SANDBOX/prefix/$file" ] || result=1
+    done
+    [ -f "$SANDBOX/sessions/novex.desktop" ] || result=1
+    [ -f "$SANDBOX/system-bin/novex-session" ] || result=1
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_reinstall_archives_nothing() {
+    make_sandbox
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    archived=$(find "$SANDBOX/prefix/.local/share/novex/backups" -name manifest.tsv 2>/dev/null | wc -l)
+    lines=$(cat "$SANDBOX"/prefix/.local/share/novex/backups/*/manifest.tsv 2>/dev/null | grep -c .) || lines=0
+    manifest_lines=$(grep -c . "$SANDBOX/prefix/.local/share/novex/installed.tsv")
+    duplicates=$(sort "$SANDBOX/prefix/.local/share/novex/installed.tsv" | uniq -d | wc -l)
+    rm -rf "$SANDBOX"
+    [ "$archived" -eq 0 ] && [ "$lines" -eq 0 ] && [ "$duplicates" -eq 0 ] && [ "$manifest_lines" -gt 0 ]
+}
+
+test_battery_substituted() {
+    make_sandbox
+    mkdir -p "$SANDBOX/power/BAT0"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    bar=$SANDBOX/prefix/.config/yambar/config.yml
+    result=0
+    grep -q 'name: "BAT0"' "$bar" || result=1
+    grep -q "@BATTERY@" "$bar" && result=1
+    python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$bar" || result=1
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_no_battery_block() {
+    make_sandbox
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    bar=$SANDBOX/prefix/.config/yambar/config.yml
+    result=0
+    grep -q "@BATTERY@" "$bar" && result=1
+    grep -q -- "- battery:" "$bar" && result=1
+    python3 - "$bar" <<'PY' || result=1
+import sys
+import yaml
+
+bar = yaml.safe_load(open(sys.argv[1]))["bar"]
+names = [list(module)[0] for module in bar["right"]]
+assert "battery" not in names, names
+assert "pulse" in names and "network" in names, names
+PY
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_uninstall_round_trip() {
+    make_sandbox
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    run_uninstall "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    result=0
+    for file in .config/labwc/rc.xml .config/labwc/autostart \
+                .config/yambar/config.yml .config/tofi/config \
+                .local/bin/novex-doctor .local/share/novex/installed.tsv; do
+        [ -e "$SANDBOX/prefix/$file" ] && result=1
+    done
+    [ -e "$SANDBOX/system-bin/novex-session" ] && result=1
+    [ -e "$SANDBOX/sessions/novex.desktop" ] && result=1
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_uninstall_restores_user_file() {
+    make_sandbox
+    mkdir -p "$SANDBOX/prefix/.config/dunst"
+    printf 'user dunst config\n' >"$SANDBOX/prefix/.config/dunst/dunstrc"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    run_uninstall "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    restored=$(cat "$SANDBOX/prefix/.config/dunst/dunstrc" 2>/dev/null)
+    rm -rf "$SANDBOX"
+    [ "$restored" = "user dunst config" ]
+}
+
+test_uninstall_leaves_outside_files() {
+    make_sandbox
+    canary=$SANDBOX/canary.txt
+    printf 'keep me\n' >"$canary"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    printf '%s\n' "$canary" >>"$SANDBOX/prefix/.local/share/novex/installed.tsv"
+    run_uninstall "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    result=0
+    [ -f "$canary" ] || result=1
+    grep -q 'leaving it alone' "$SANDBOX/uninstall.log" || result=1
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_package_filtering() {
+    root=$(mktemp -d)
+    mkdir -p "$root/bin" "$root/prefix"
+    printf '#!/bin/sh\n' >"$root/bin/gdm3"
+    printf '#!/bin/sh\n' >"$root/bin/chronyd"
+    chmod +x "$root/bin/gdm3" "$root/bin/chronyd"
+    out=$(PATH="$root/bin:$PATH" ./install.sh --dry-run --prefix "$root/prefix" 2>&1)
+    status=$?
+    rm -rf "$root"
+    [ "$status" -eq 0 ] || return 1
+    printf '%s\n' "$out" | grep -q 'installing 26 packages'
+}
+
+expect "a login screen that already exists is not replaced" test_package_filtering
+expect "dry run changes nothing" test_dry_run
+expect "installer writes the full desktop" test_install_writes_config
+expect "reinstalling archives nothing of its own" test_reinstall_archives_nothing
+expect "battery device name is filled in" test_battery_substituted
+expect "battery block is removed without a battery" test_no_battery_block
+expect "uninstall leaves nothing behind" test_uninstall_round_trip
+expect "uninstall restores a replaced user file" test_uninstall_restores_user_file
+expect "uninstall refuses to delete outside the prefix" test_uninstall_leaves_outside_files
+
+expect "installer refuses --prefix /" sh -c './install.sh --dry-run --prefix / 2>&1 | grep -q "choose a user directory"'
+expect "installer refuses a prefix containing .." sh -c './install.sh --dry-run --prefix "/tmp/a/../b" 2>&1 | grep -q "must not contain"'
+expect "installer refuses to run as root" grep -q '"$(id -u)" -eq 0' install.sh
+expect "uninstaller refuses --prefix /" sh -c './uninstall.sh --prefix / 2>&1 | grep -q "refusing"'
+
+# ---------------------------------------------------------------------------
+section "Safety"
+
+expect "no eval in any script" sh -c '! grep -rn -E "(^|[^a-z])eval[ (]" install.sh uninstall.sh bootstrap.sh bin/'
+
+expect "no script pipes a download into a shell" sh -c '! grep -rn -E "curl[^|]*\|[[:space:]]*(ba)?sh|wget[^|]*\|[[:space:]]*(ba)?sh" install.sh uninstall.sh bin/'
+
+expect "the uninstaller removes no directory except its own state" sh -c '! grep -n "rm -rf" uninstall.sh | grep -v "STATE_DIR"'
+
+expect "the installer removes nothing" sh -c '! grep -q "rm -rf" install.sh'
+
+expect "no hard-coded home directories" sh -c '! grep -rn "/home/\|/root/" install.sh uninstall.sh bootstrap.sh bin/'
+
+expect "the uninstaller refuses a prefix of /" sh -c './uninstall.sh --prefix / 2>&1 | grep -q "refusing"'
+
+# ---------------------------------------------------------------------------
+section "Bootstrap"
+
+expect "bootstrap refuses to run as root" grep -q 'id -u' bootstrap.sh
+expect "bootstrap checks the distribution" grep -q 'VERSION_ID' bootstrap.sh
+expect "bootstrap supports a checksum" grep -q 'NOVEX_SHA256' bootstrap.sh
+expect "bootstrap refuses checksum mismatches" grep -q 'checksum mismatch' bootstrap.sh
+expect "bootstrap refuses traversal before extracting" python3 - <<'PY'
+import sys
+
+lines = open("bootstrap.sh").read().splitlines()
+check = next((i for i, line in enumerate(lines) if "grep -Eq" in line and "tar -tzf" in line), None)
+extract = next((i for i, line in enumerate(lines) if line.strip().startswith("tar -xzf")), None)
+if check is None or extract is None or check > extract:
+    sys.exit(1)
+PY
+expect "bootstrap runs the real installer" grep -q 'sh ./install.sh' bootstrap.sh
+expect "bootstrap downloads from codeload only" python3 - <<'PY'
+import re
+import sys
+
+text = open("bootstrap.sh").read()
+hosts = set(re.findall(r"https?://([^/\s\"']+)", text))
+allowed = {"codeload.github.com", "raw.githubusercontent.com"}
+if not hosts <= allowed:
+    print("unexpected hosts:", hosts - allowed)
+    sys.exit(1)
+PY
+expect "bootstrap contains no eval" sh -c '! grep -Eq "(^|[^a-z])eval[ (]" bootstrap.sh'
+expect "bootstrap pipes nothing into a shell" sh -c '! grep -v "^[[:space:]]*#" bootstrap.sh | grep -Eq "curl[^|]*\|[[:space:]]*(ba)?sh|wget[^|]*\|[[:space:]]*(ba)?sh"'
+
+# ---------------------------------------------------------------------------
+section "Documentation"
+
+for helper in novex-launcher novex-menu novex-lock novex-clipboard \
+              novex-volume novex-brightness novex-wifi novex-doctor \
+              novex-session; do
+    expect "$helper is documented" sh -c "grep -rq '$helper' README.md docs/"
+done
+
+expect "README shows the install command" grep -q 'install.sh' README.md
+expect "README shows how to undo" grep -q 'uninstall.sh' README.md
+expect "README says no applications are installed" grep -qi 'no applications' README.md
+expect "INSTALL documents the pinned-checksum route" grep -q 'NOVEX_SHA256' docs/INSTALL.md
+expect "TROUBLESHOOTING covers the missing session" grep -qi 'not in the login screen' docs/TROUBLESHOOTING.md
+expect "TROUBLESHOOTING covers no sound" grep -qi 'no sound' docs/TROUBLESHOOTING.md
+expect "TROUBLESHOOTING covers no Wi-Fi" grep -qi 'no wi-fi' docs/TROUBLESHOOTING.md
+
+# ---------------------------------------------------------------------------
+section "Self check"
+
+expect "novex-doctor mentions the display manager" grep -q 'display manager' bin/novex-doctor
+expect "novex-doctor names the repair command" grep -q 'lightdm-gtk-greeter' bin/novex-doctor
+expect "novex-doctor checks graphics drivers" grep -q '_dri.so' bin/novex-doctor
+expect "novex-doctor fails on an empty machine" sh -c '
+root=$(mktemp -d)
+if HOME="$root" XDG_CONFIG_HOME="$root/.config" XDG_DATA_HOME="$root/.local/share" \
+    ./bin/novex-doctor >/dev/null 2>&1; then
+    rm -rf "$root"
+    exit 1
+fi
+rm -rf "$root"
+'
+
+# ---------------------------------------------------------------------------
+printf '\n----------------------------------------\n'
+if [ "$FAIL" -eq 0 ]; then
+    printf 'All %d checks passed.\n' "$PASS"
+    exit 0
+fi
+
+printf '%d of %d checks failed:\n%s\n' "$FAIL" "$((PASS + FAIL))" "$FAILED_NAMES"
+exit 1

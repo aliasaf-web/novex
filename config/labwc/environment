@@ -1,0 +1,11 @@
+# Novex - environment for the session.
+#
+# Read by labwc before it starts. The keyboard layout is set here rather than
+# in rc.xml so that it also applies to anything else that asks wlroots for the
+# keymap. Change gb to your own layout if you are not on a UK keyboard.
+XKB_DEFAULT_LAYOUT=gb
+XKB_DEFAULT_MODEL=pc105
+XKB_DEFAULT_RULES=evdev
+
+XCURSOR_THEME=Adwaita
+XCURSOR_SIZE=24

@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install test dependencies
+        run: |
+          python3 -m pip install --user "pyyaml==6.0.2" "shellcheck-py==0.10.0.1"
+
+      - name: Make scripts executable
+        run: chmod +x install.sh uninstall.sh bootstrap.sh bin/* tests/run-tests.sh
+
+      - name: Shell syntax
+        run: |
+          for script in install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; do
+            sh -n "$script"
+          done
+
+      - name: ShellCheck
+        run: shellcheck install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh
+
+      - name: Test suite
+        run: ./tests/run-tests.sh

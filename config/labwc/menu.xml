@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <!--
+    Novex - the desktop menu. Right-click the background, or press Super+X.
+    Every entry is something the desktop itself can do; there is no
+    application on this list because Novex installs none.
+  -->
+  <menu id="root-menu" label="Novex">
+    <item label="Applications">
+      <action name="Execute"><command>novex-launcher</command></action>
+    </item>
+    <item label="Clipboard history">
+      <action name="Execute"><command>novex-clipboard</command></action>
+    </item>
+    <separator />
+    <item label="Lock screen">
+      <action name="Execute"><command>novex-lock</command></action>
+    </item>
+    <item label="Session">
+      <action name="Execute"><command>novex-menu</command></action>
+    </item>
+    <separator />
+    <item label="Reconfigure">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+</openbox_menu>

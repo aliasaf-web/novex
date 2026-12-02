@@ -1,0 +1,19 @@
+# Novex - launcher appearance (tofi).
+# Keys are tofi(5) options; the launcher passes no command line overrides.
+
+font = Inter
+font-size = 12
+width = 380
+height = 30
+prompt-text = run
+horizontal = false
+anchor = top
+margin-top = 60
+background-color = #1d1a26
+text-color = #ecebf2
+prompt-color = #9a94ab
+selection-color = #14121a
+selection-background = #f0b26b
+border-width = 0
+corner-radius = 6
+num-results = 8

@@ -1,0 +1,44 @@
+# Novex - status bar (yambar).
+#
+# Left: date and time.  Right: battery, volume, network.
+# The battery block between the two markers is rewritten by install.sh: the
+# device name differs between laptops, and a wrong name makes the whole bar
+# refuse to start, so the installer either fills in the real name or removes
+# the block entirely on a machine without a battery.
+
+bar:
+  height: 30
+  location: top
+  background: 14121aff
+  foreground: ecebf2ff
+  font: Inter:size=10
+  left-margin: 4
+  right-margin: 4
+
+  left:
+    - clock:
+        time-format: "%H:%M"
+        date-format: "%a %d %b"
+        content:
+          string: {text: "{date}  {time}", foreground: f0b26bff, margin: 6}
+
+  right:
+    # battery-start
+    - battery:
+        name: "@BATTERY@"
+        poll-interval: 30000
+        content:
+          string: {text: "{capacity}%", margin: 6}
+    # battery-end
+    - pulse:
+        content:
+          string: {text: "{sink_percent}%", margin: 6}
+    - network:
+        poll-interval: 5000
+        content:
+          map:
+            conditions:
+              state == "up":
+                string: {text: "{ssid}", margin: 6}
+            default:
+              string: {text: "offline", foreground: 9a94abff, margin: 6}

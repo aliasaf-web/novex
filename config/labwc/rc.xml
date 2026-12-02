@@ -1,0 +1,193 @@
+<?xml version="1.0"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <!--
+    Novex - window behaviour and key bindings.
+
+    Modifier keys: W = Super, A = Alt, S = Shift, C = Control.
+    Deliberately no built-in keyboard defaults: Novex defines its whole
+    keyboard itself, and the built-in labwc bindings would collide with it.
+  -->
+
+  <theme>
+    <cornerRadius>6</cornerRadius>
+    <font place="ActiveWindow">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+      <slant>normal</slant>
+    </font>
+    <font place="InactiveWindow">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+      <slant>normal</slant>
+    </font>
+    <font place="MenuItem">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+      <slant>normal</slant>
+    </font>
+    <font place="OnScreenDisplay">
+      <name>Inter</name>
+      <size>10</size>
+      <weight>normal</weight>
+      <slant>normal</slant>
+    </font>
+  </theme>
+
+  <core>
+    <gap>0</gap>
+    <adaptiveSync>no</adaptiveSync>
+    <allowSnapping>yes</allowSnapping>
+    <reuseOutputMode>yes</reuseOutputMode>
+  </core>
+
+  <desktops number="4">
+    <names>
+      <name>one</name>
+      <name>two</name>
+      <name>three</name>
+      <name>four</name>
+    </names>
+  </desktops>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+
+  <libinput>
+    <!-- A laptop trackpad: tap to click, two-finger scroll, no dead zones
+         while typing. Change naturalScroll to "yes" if you prefer it. -->
+    <device category="touchpad">
+      <tap>yes</tap>
+      <tapButtonMap>lrm</tapButtonMap>
+      <naturalScroll>no</naturalScroll>
+      <disableWhileTyping>yes</disableWhileTyping>
+      <clickMethod>clickfinger</clickMethod>
+      <accelProfile>adaptive</accelProfile>
+      <scrollFactor>1.0</scrollFactor>
+    </device>
+    <device category="non-touch">
+      <naturalScroll>no</naturalScroll>
+      <accelProfile>adaptive</accelProfile>
+    </device>
+  </libinput>
+
+  <keyboard>
+    <!-- Desktop -->
+    <keybind key="W-d">
+      <action name="Execute"><command>novex-launcher</command></action>
+    </keybind>
+    <keybind key="W-v">
+      <action name="Execute"><command>novex-clipboard</command></action>
+    </keybind>
+    <keybind key="W-x">
+      <action name="Execute"><command>novex-menu</command></action>
+    </keybind>
+    <keybind key="W-l">
+      <action name="Execute"><command>novex-lock</command></action>
+    </keybind>
+
+    <!-- Windows -->
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
+    </keybind>
+    <keybind key="A-S-Tab">
+      <action name="PreviousWindow" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-m">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="MoveToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="MoveToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-Down">
+      <action name="Iconify" />
+    </keybind>
+    <keybind key="W-S-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-S-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-S-Up">
+      <action name="SnapToEdge" direction="up" />
+    </keybind>
+    <keybind key="W-S-Down">
+      <action name="SnapToEdge" direction="down" />
+    </keybind>
+
+    <!-- Desktops -->
+    <keybind key="W-1">
+      <action name="GoToDesktop" to="1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="GoToDesktop" to="2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="GoToDesktop" to="3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="GoToDesktop" to="4" />
+    </keybind>
+    <keybind key="W-S-1">
+      <action name="SendToDesktop" to="1" follow="yes" />
+    </keybind>
+    <keybind key="W-S-2">
+      <action name="SendToDesktop" to="2" follow="yes" />
+    </keybind>
+    <keybind key="W-S-3">
+      <action name="SendToDesktop" to="3" follow="yes" />
+    </keybind>
+    <keybind key="W-S-4">
+      <action name="SendToDesktop" to="4" follow="yes" />
+    </keybind>
+
+    <!-- Laptop hardware keys -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute"><command>novex-volume up</command></action>
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute"><command>novex-volume down</command></action>
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute"><command>novex-volume mute</command></action>
+    </keybind>
+    <keybind key="XF86MonBrightnessUp">
+      <action name="Execute"><command>novex-brightness up</command></action>
+    </keybind>
+    <keybind key="XF86MonBrightnessDown">
+      <action name="Execute"><command>novex-brightness down</command></action>
+    </keybind>
+    <keybind key="XF86WLAN">
+      <action name="Execute"><command>novex-wifi</command></action>
+    </keybind>
+
+    <!-- Desktop actions -->
+    <keybind key="W-S-r">
+      <action name="Reconfigure" />
+    </keybind>
+    <keybind key="W-S-x">
+      <action name="Execute"><command>novex-menu</command></action>
+    </keybind>
+  </keyboard>
+
+</openbox_config>

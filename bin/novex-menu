@@ -1,0 +1,50 @@
+#!/bin/sh
+# Novex - session menu (Super+X).
+#
+# Lock, log out, suspend, reboot or shut down without a terminal and without
+# any application installed.
+
+set -u
+
+case "${1:-}" in
+    -h|--help)
+        cat <<'EOF'
+usage: novex-menu
+
+Shows the session menu: Lock, Log out, Suspend, Reboot, Shut down.
+These actions go through systemd-logind, which allows the user who is logged
+in at the machine to do them without a password prompt.
+EOF
+        exit 0
+        ;;
+esac
+
+if ! command -v tofi >/dev/null 2>&1; then
+    exit 0
+fi
+
+choice=$(printf '%s\n' 'Lock' 'Log out' 'Suspend' 'Reboot' 'Shut down' \
+    | tofi --prompt-text session) || exit 0
+[ -n "${choice:-}" ] || exit 0
+
+case "$choice" in
+    Lock)
+        exec novex-lock
+        ;;
+    'Log out')
+        # Ask labwc to exit; fall back to a signal if this labwc is older than
+        # the --exit option.
+        labwc --exit >/dev/null 2>&1 || pkill -x labwc
+        ;;
+    Suspend)
+        exec systemctl suspend
+        ;;
+    Reboot)
+        exec systemctl reboot
+        ;;
+    'Shut down')
+        exec systemctl poweroff
+        ;;
+esac
+
+exit 0

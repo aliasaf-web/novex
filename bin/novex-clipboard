@@ -1,0 +1,30 @@
+#!/bin/sh
+# Novex - clipboard history (Super+V).
+
+set -u
+
+case "${1:-}" in
+    -h|--help)
+        cat <<'EOF'
+usage: novex-clipboard
+
+Shows the clipboard history recorded by cliphist and copies the chosen entry
+back to the clipboard. Escape closes the list.
+EOF
+        exit 0
+        ;;
+esac
+
+for tool in cliphist wl-copy tofi; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a Novex "Clipboard" "Missing program: $tool"
+        fi
+        exit 1
+    fi
+done
+
+entry=$(cliphist list | tofi --prompt-text clipboard) || exit 0
+[ -n "${entry:-}" ] || exit 0
+
+printf '%s\n' "$entry" | cliphist decode | wl-copy

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Novex - session startup.
+#
+# labwc runs this file when the session starts and again on Reconfigure.
+# Every step checks whether its program is already running, so reloading the
+# configuration never leaves you with two bars, two wallpapers or two idlers.
+
+state=${XDG_DATA_HOME:-$HOME/.local/share}/novex
+
+running() {
+    pgrep -u "$(id -u)" -f "$1" >/dev/null 2>&1
+}
+
+start() {
+    # start <match-pattern> <command...>
+    pattern=$1
+    shift
+    running "$pattern" || "$@" >/dev/null 2>&1 &
+}
+
+# Status bar: battery, network, volume, date.
+start '[y]ambar' yambar
+
+# Wallpaper. A flat colour is used if the image is missing for any reason.
+if [ -f "$state/wallpaper.png" ]; then
+    start '[s]waybg' swaybg -i "$state/wallpaper.png" -m fill
+else
+    start '[s]waybg' swaybg -c 14121a
+fi
+
+# Notifications.
+start '[d]unst' dunst
+
+# Clipboard history: every copy is stored, reachable with Super+V.
+start '[w]l-paste --watch' wl-paste --watch cliphist store
+
+# Idle: blank the screen after 5 minutes, lock after 10, lock before sleeping.
+# wlopm is used because labwc has no IPC command for display power.
+start '[s]wayidle' swayidle -w \
+    timeout 300 'wlopm --off \*' \
+    resume 'wlopm --on \*' \
+    timeout 600 'novex-lock' \
+    before-sleep 'novex-lock'
+
+exit 0
