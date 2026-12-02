@@ -160,9 +160,18 @@ install_packages() {
     # shellcheck disable=SC2086 # splitting the package list is intended
     set -- $selected
     if [ "$(id -u)" -eq 0 ]; then
-        apt-get install -y --no-install-recommends "$@"
+        apt_cmd=apt-get
     else
-        sudo apt-get install -y --no-install-recommends "$@"
+        apt_cmd="sudo apt-get"
+    fi
+
+    # shellcheck disable=SC2086 # apt_cmd is a command, not a single word
+    if ! $apt_cmd install -y --no-install-recommends "$@"; then
+        die "installing $label packages failed.
+
+If they are already installed, re-run with --no-packages.
+Otherwise refresh the package index (sudo apt update), check that your
+network works, then run the installer again."
     fi
 }
 
@@ -198,9 +207,10 @@ TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 log "Novex installer ($( [ "$DRY_RUN" = yes ] && echo "dry run" || echo "live" ))"
 log "prefix: $PREFIX"
 
-if [ -r /etc/os-release ]; then
-    # shellcheck disable=SC1091
-    . /etc/os-release
+os_release=${NOVEX_OS_RELEASE:-/etc/os-release}
+if [ -r "$os_release" ]; then
+    # shellcheck disable=SC1090,SC1091 # path is configurable at runtime
+    . "$os_release"
     if [ "${ID:-unknown}" = "debian" ]; then
         if [ "${VERSION_ID:-}" != "13" ]; then
             warn "Novex targets Debian 13; detected Debian ${VERSION_ID:-unknown}"
@@ -298,17 +308,20 @@ fi
 
 cat <<EOF
 
-Novex is installed.
+Novex is installed - there is nothing left to do but log in.
 
-Next steps
-  1. Log out, then choose "Novex" in your display manager's session menu.
-  2. Inside the session, run:  novex-doctor
-  3. Key bindings: see docs/KEYBINDINGS.md (Super+D launches, Super+X session menu).
+  1. Reboot (or log out).
+  2. At the login screen, open the session menu and pick "Novex".
+  3. Log in.
+
+Keyboard: Super+D launcher, Super+Return terminal, Super+X session menu,
+Super+L lock. Alt+Tab switches windows; there is no taskbar.
 
 Everything installed lives under:
   $CONFIG_DIR/{labwc,yambar,foot,dunst,gtklock,gtk-3.0,gtk-4.0}
   $BIN_DIR/novex-*
   $DATA_DIR/themes/novex, $STATE_DIR/wallpapers
 
-Undo with: $SCRIPT_DIR/uninstall.sh
+If you want the full report again later:  novex-doctor
+Undo everything with:                    $STATE_DIR/uninstall.sh
 EOF
