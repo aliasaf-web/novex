@@ -133,8 +133,6 @@ for_window [app_id="firefox"] inhibit_idle fullscreen
 for_window [app_id="org.mozilla.firefox"] inhibit_idle fullscreen
 
 # Session services.
-exec /usr/lib/xdg-desktop-portal
-exec /usr/lib/xdg-desktop-portal-wlr
 exec mako
 exec nm-applet --indicator
 exec blueman-applet
@@ -142,7 +140,7 @@ exec udiskie --automount --notify
 exec novex-polkit-agent
 exec novex-idle
 exec novex-first-login
-exec waybar
+exec novex-waybar
 
 include ~/.config/sway/config.d/*.conf
 include ~/.config/sway/local.conf

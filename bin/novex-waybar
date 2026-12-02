@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Launch waybar with desktop portals available on D-Bus.
+#
+# Waybar contacts org.freedesktop.portal.Desktop via D-Bus for system tray and
+# portal integration. On a bare Sway session the portal daemons may not be
+# running, causing waybar to time out and exit. This script starts the portals
+# first, waits for them to register, then starts waybar.
+set -Eeuo pipefail
+
+# Start xdg-desktop-portal if not already running.
+if ! pgrep -x xdg-desktop-portal >/dev/null 2>&1; then
+    for path in /usr/lib/xdg-desktop-portal /usr/libexec/xdg-desktop-portal; do
+        if [[ -x "$path" ]]; then
+            "$path" &
+            break
+        fi
+    done
+fi
+
+# Start the wlroots backend portal if not already running.
+if ! pgrep -x xdg-desktop-portal-wlr >/dev/null 2>&1; then
+    for path in /usr/lib/xdg-desktop-portal-wlr /usr/libexec/xdg-desktop-portal-wlr; do
+        if [[ -x "$path" ]]; then
+            "$path" &
+            break
+        fi
+    done
+fi
+
+# Wait briefly for the portals to register on the D-Bus session bus.
+sleep 2
+
+exec waybar
