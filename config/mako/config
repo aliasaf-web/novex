@@ -1,0 +1,21 @@
+# Novex Mako config — notifications
+# Location: ~/.config/mako/config
+# Man: mako(5)
+
+font=Noto Sans 10
+background-color=#0b0e14f2
+text-color=#e5e7eb
+border-color=#3b82f6
+border-size=2
+border-radius=6
+progress-color=#3b82f6
+default-timeout=5000
+ignore-timeout=1
+max-history=5
+layer=overlay
+anchor=top-right
+margin=10
+padding=10
+width=320
+height=100
+outer-margin=10

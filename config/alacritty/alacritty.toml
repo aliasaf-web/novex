@@ -1,0 +1,55 @@
+# Novex Alacritty config — modern, lite terminal (TOML)
+# Based on official Alacritty docs: https://alacritty.org/config-alacritty.html
+# Location: ~/.config/alacritty/alacritty.toml
+
+[general]
+live_config_reload = true
+
+[window]
+padding = { x = 10, y = 8 }
+opacity = 0.96
+decorations = "None"
+
+[font]
+normal = { family = "monospace", style = "Regular" }
+bold = { family = "monospace", style = "Bold" }
+italic = { family = "monospace", style = "Italic" }
+bold_italic = { family = "monospace", style = "Bold Italic" }
+size = 11.0
+
+[scrolling]
+history = 50000
+
+[selection]
+save_to_clipboard = true
+
+[colors]
+draw_bold_text_with_bright_colors = true
+
+[colors.primary]
+background = "#0b0e14"
+foreground = "#e5e7eb"
+
+[colors.cursor]
+text = "#0b0e14"
+cursor = "#3b82f6"
+
+[colors.normal]
+black = "#1f2937"
+red = "#ef4444"
+green = "#22c55e"
+yellow = "#f59e0b"
+blue = "#3b82f6"
+magenta = "#a855f7"
+cyan = "#06b6d4"
+white = "#e5e7eb"
+
+[colors.bright]
+black = "#334155"
+red = "#f87171"
+green = "#4ade80"
+yellow = "#fbbf24"
+blue = "#60a5fa"
+magenta = "#c084fc"
+cyan = "#22d3ee"
+white = "#f9fafb"
