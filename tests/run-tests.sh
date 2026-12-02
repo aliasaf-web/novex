@@ -852,6 +852,16 @@ test_deb_commands() {
     return 0
 }
 
+test_deb_ships_defaults() {
+    [ -f "$deb_path" ] || return 1
+    for default_file in ./usr/share/novex/wallpaper.png \
+        ./usr/share/novex/config/labwc/rc.xml \
+        ./usr/share/novex/config/yambar/config.yml; do
+        deb_contents | grep -qx "$default_file" || return 1
+    done
+    return 0
+}
+
 test_deb_session_entry() {
     [ -f "$deb_path" ] || return 1
     deb_contents | grep -qx './usr/share/wayland-sessions/novex.desktop' || return 1
@@ -989,10 +999,13 @@ seed_home() {
 
 make_seed_sandbox() {
     ss=$(mktemp -d)
-    mkdir -p "$ss/bin" "$ss/home" "$ss/share"
-    dpkg-deb -x "$deb_path" "$ss/extract" || return 1
-    cp -R "$ss/extract/usr/share/novex/." "$ss/share/"
-    cp "$ss/extract/usr/bin/novex-session" "$ss/bin/novex-session"
+    mkdir -p "$ss/bin" "$ss/home" "$ss/share/config/yambar"
+    cp bin/novex-session "$ss/bin/novex-session" || return 1
+    for component in labwc tofi dunst gtklock gtk-3.0; do
+        cp -R "config/$component" "$ss/share/config/" || return 1
+    done
+    cp config/yambar/config.yml "$ss/share/config/yambar/config.yml" || return 1
+    cp assets/wallpaper.png "$ss/share/wallpaper.png" || return 1
     printf '%s\n' "$ss"
 }
 
@@ -1054,6 +1067,8 @@ test_seed_is_quiet_when_absent() {
 
 expect "dpkg-deb is available for the packaging checks" test -n "$deb_work"
 expect "the package contains all nine commands" test_deb_commands
+expect "the package carries the default configuration and wallpaper" \
+    test_deb_ships_defaults
 expect "the packaged session entry runs /usr/bin/novex-session" test_deb_session_entry
 expect "the package depends on exactly what the installer installs" \
     test_deb_dependencies_match_installer
