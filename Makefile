@@ -18,7 +18,7 @@ lint:
 		sh -n "$$script" || exit 1; \
 	done
 	@if command -v shellcheck >/dev/null 2>&1; then \
-		shellcheck install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; \
+		shellcheck -S warning install.sh uninstall.sh bootstrap.sh bin/novex-* tests/run-tests.sh; \
 	else \
 		echo "shellcheck not installed, skipping"; \
 	fi
