@@ -319,6 +319,46 @@ PY
 expect "no application is bound to a key" sh -c '! grep -Eq ">(foot|firefox|thunar|mpv|xterm)<" config/labwc/rc.xml config/labwc/menu.xml'
 
 # ---------------------------------------------------------------------------
+section "Manual-page alignment"
+
+# Keys and names below were checked against the manual pages for the versions
+# Debian 13 ships (labwc 0.8.3, yambar 1.11.0, tofi 0.9.1, gtklock 1.0,
+# brightnessctl 0.5.1). These checks keep the files from drifting back to
+# Openbox-only or invented names.
+
+expect "the lock screen styles the widget names gtklock really uses" python3 - <<'PY'
+import re
+import sys
+
+css = open("config/gtklock/style.css").read()
+ids = set(re.findall(r'(?m)^#([A-Za-z][A-Za-z-]*)\s*[,{]', css))
+# From gtklock's res/gtklock.ui.
+known = {"clock-label", "date-label", "time-box", "window-box", "info-box",
+         "body-revealer", "body-grid", "input-label", "input-field",
+         "message-revealer", "message-scrolled-window", "message-box",
+         "warning-label", "error-label", "unlock-button"}
+unknown = sorted(ids - known)
+if unknown:
+    print("no such gtklock widget:", ", ".join(unknown))
+    sys.exit(1)
+for required in ("clock-label", "date-label", "unlock-button"):
+    if required not in ids:
+        print("missing style for", required)
+        sys.exit(1)
+PY
+
+expect "themerc contains only keys labwc implements" sh -c '
+    ! grep -vE "^[[:space:]]*(#|$)" config/labwc/themerc |
+        grep -qE ":[[:space:]]*(Flat|Gradient)|^(padding\.(width|height)|window\.handle\.width|\*?font):"'
+
+expect "rc.xml does not invent core options" sh -c '
+    ! grep -q "<allowSnapping>" config/labwc/rc.xml &&
+    grep -q "<snapping>" config/labwc/rc.xml'
+
+expect "the bar filters the loopback interface" grep -q 'name == "lo"' config/yambar/config.yml
+expect "the bar has a particle for wired interfaces" grep -q '"wired"' config/yambar/config.yml
+expect "brightness readout takes one device" grep -q "NR == 1" bin/novex-brightness
+
 section "Desktop configuration details"
 
 expect "four desktops are defined" python3 - <<'PY'

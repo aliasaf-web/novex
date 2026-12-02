@@ -1,47 +1,50 @@
-# Novex - window decoration colours (openbox themerc format).
+# Novex - window decoration colours.
+#
+# labwc themerc format, limited to the keys labwc 0.8.3 implements
+# (labwc-theme(5)): colour and size keys only. The Openbox gradient syntax
+# ("window.active.title.bg: Flat"), "padding.width/height", "window.handle.width"
+# and a "font:" line are not labwc keys; titlebar and menu padding have their
+# own names below, and fonts come from rc.xml.
+#
 # Palette: base #14121a, surface #1d1a26, border #39344a, text #ecebf2,
 # muted #9a94ab, accent #f0b26b.
 
 border.width: 1
-padding.width: 5
-padding.height: 5
-window.handle.width: 0
+border.color: #39344a
 
-window.active.title.bg: Flat
+window.titlebar.padding.width: 5
+window.titlebar.padding.height: 5
+window.button.width: 24
+window.button.height: 18
+window.button.spacing: 4
+window.button.hover.bg.corner-radius: 4
+
 window.active.title.bg.color: #1d1a26
 window.active.label.text.color: #ecebf2
 window.active.border.color: #39344a
-window.active.button.unpressed.bg: Flat
-window.active.button.unpressed.bg.color: #1d1a26
 window.active.button.unpressed.image.color: #9a94ab
-window.active.button.hover.bg: Flat
-window.active.button.hover.bg.color: #262234
-window.active.button.hover.image.color: #f0b26b
 
-window.inactive.title.bg: Flat
 window.inactive.title.bg.color: #14121a
 window.inactive.label.text.color: #9a94ab
 window.inactive.border.color: #262234
-window.inactive.button.unpressed.bg: Flat
-window.inactive.button.unpressed.bg.color: #14121a
 window.inactive.button.unpressed.image.color: #9a94ab
 
 window.label.text.justify: center
 
-menu.items.bg: Flat
+menu.border.color: #39344a
+menu.border.width: 1
 menu.items.bg.color: #1d1a26
 menu.items.text.color: #ecebf2
-menu.items.active.bg: Flat
 menu.items.active.bg.color: #262234
 menu.items.active.text.color: #f0b26b
+menu.items.padding.x: 6
+menu.items.padding.y: 4
 menu.separator.color: #39344a
-menu.border.color: #39344a
+menu.separator.width: 1
 menu.overlap.x: 0
 menu.overlap.y: 0
 
-osd.bg: Flat
 osd.bg.color: #1d1a26
 osd.label.text.color: #ecebf2
 osd.border.color: #39344a
-
-font: Inter 10
+osd.border.width: 1

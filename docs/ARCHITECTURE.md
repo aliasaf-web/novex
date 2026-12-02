@@ -8,6 +8,8 @@ doing one job, configured so that all of them look and behave like one desktop.
 ```
 display manager (lightdm, or the one you already had)
         │  reads /usr/share/wayland-sessions/novex.desktop
+        │  (the directory every greeter scans; lightdm(1) itself
+        │   only documents --xsessions-dir for X sessions)
         ▼
 /usr/local/bin/novex-session            sets the environment, starts audio
         ▼

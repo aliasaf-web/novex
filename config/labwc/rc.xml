@@ -39,9 +39,14 @@
   <core>
     <gap>0</gap>
     <adaptiveSync>no</adaptiveSync>
-    <allowSnapping>yes</allowSnapping>
     <reuseOutputMode>yes</reuseOutputMode>
   </core>
+
+  <snapping>
+    <!-- Dragging a window to within 20px of an edge snaps it to that half.
+         The default range is 1px, which is all but impossible to hit. -->
+    <range>20</range>
+  </snapping>
 
   <desktops number="4">
     <names>

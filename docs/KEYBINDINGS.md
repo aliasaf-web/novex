@@ -54,6 +54,7 @@
 | right-click the background | desktop menu |
 | drag the title bar | move the window |
 | drag a window edge | resize |
+| drag a window to a screen edge | snap it to that half |
 
 ## Touchpad
 

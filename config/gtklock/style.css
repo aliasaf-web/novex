@@ -9,12 +9,12 @@ window {
   font-size: 14px;
 }
 
-#time {
+#clock-label {
   font-size: 56px;
   color: #ecebf2;
 }
 
-#date {
+#date-label {
   font-size: 14px;
   color: #9a94ab;
 }
