@@ -1,0 +1,24 @@
+Super + Enter              Open a terminal
+Super + Space / Super + D  Open applications (Start)
+Super + Q                  Close the focused window
+Super + F                  Toggle fullscreen
+Super + B                  Show or hide the bottom bar
+Super + N                  Network settings
+Super + A                  Sound settings
+Super + L                  Lock the screen
+Super + /                  Show this shortcut list
+Super + Esc                Power menu
+Super + Arrow keys         Move focus between windows
+Super + Shift + Arrows     Move the focused window
+Super + 1 ... 9            Switch workspace
+Super + Shift + 1 ... 9    Move window to workspace
+Super + Tab                Previous workspace
+Super + R                  Resize mode (arrows, Enter/Esc to finish)
+Super + Shift + Space      Toggle floating for one window
+Super + -                  Show scratchpad windows
+Super + Shift + -          Move window to scratchpad
+Super + Shift + C          Reload the configuration
+Print                      Screenshot the whole screen
+Shift + Print              Screenshot a selected area
+Super + Shift + S          Screenshot a selected area
+Media keys                 Volume, brightness, and playback

@@ -1,0 +1,104 @@
+{
+    "layer": "top",
+    "position": "bottom",
+    "mode": "dock",
+    "exclusive": true,
+    "height": 34,
+    "spacing": 0,
+    "reload_style_on_change": true,
+
+    "modules-left": [
+        "custom/start",
+        "sway/workspaces",
+        "wlr/taskbar"
+    ],
+    "modules-center": [],
+    "modules-right": [
+        "tray",
+        "network",
+        "pulseaudio",
+        "backlight",
+        "battery",
+        "clock",
+        "custom/power"
+    ],
+
+    "custom/start": {
+        "format": "Novex",
+        "on-click": "novex-start",
+        "tooltip": false
+    },
+
+    "sway/workspaces": {
+        "all-outputs": false,
+        "disable-scroll": false,
+        "format": "{name}"
+    },
+
+    "wlr/taskbar": {
+        "format": "{icon}",
+        "icon-theme": "Adwaita",
+        "icon-size": 20,
+        "all-outputs": true,
+        "active-first": false,
+        "sort-by-app-id": true,
+        "tooltip-format": "{title}",
+        "on-click": "activate",
+        "on-click-middle": "close"
+    },
+
+    "tray": {
+        "icon-size": 18,
+        "spacing": 8,
+        "show-passive-items": true
+    },
+
+    "network": {
+        "format-wifi": "{essid} {signalStrength}%",
+        "format-ethernet": "Online",
+        "format-disconnected": "Offline",
+        "max-length": 24,
+        "tooltip-format": "{ifname}: {ipaddr}",
+        "on-click": "novex-network"
+    },
+
+    "pulseaudio": {
+        "format": "Vol {volume}%",
+        "format-muted": "Muted",
+        "tooltip-format": "{desc}",
+        "scroll-step": 5,
+        "on-click": "novex-audio",
+        "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+    },
+
+    "backlight": {
+        "format": "Bright {percent}%",
+        "tooltip": false,
+        "on-scroll-up": "brightnessctl set +5%",
+        "on-scroll-down": "brightnessctl set 5%-"
+    },
+
+    "battery": {
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{capacity}%",
+        "format-charging": "+{capacity}%",
+        "format-plugged": "{capacity}%",
+        "format-full": "{capacity}%",
+        "tooltip-format": "{timeTo}"
+    },
+
+    "clock": {
+        "format": "{:%H:%M}",
+        "tooltip-format": "{:%A, %d %B %Y}"
+    },
+
+    "custom/power": {
+        "format": "Power",
+        "on-click": "novex-power",
+        "tooltip": false
+    }
+}

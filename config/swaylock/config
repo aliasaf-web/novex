@@ -1,0 +1,23 @@
+ignore-empty-password
+show-failed-attempts
+daemonize
+color=0b0e14
+font=Noto Sans
+indicator-radius=90
+indicator-thickness=8
+inside-color=11151c
+inside-clear-color=11151c
+inside-ver-color=1f2937
+inside-wrong-color=7f1d1d
+ring-color=3b82f6
+ring-clear-color=93c5fd
+ring-ver-color=60a5fa
+ring-wrong-color=ef4444
+line-color=00000000
+separator-color=00000000
+text-color=e5e7eb
+text-clear-color=e5e7eb
+text-ver-color=e5e7eb
+text-wrong-color=e5e7eb
+key-hl-color=60a5fa
+bs-hl-color=ef4444

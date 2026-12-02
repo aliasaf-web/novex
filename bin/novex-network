@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Open graphical network settings, with a terminal fallback.
+set -Eeuo pipefail
+
+if command -v nm-connection-editor >/dev/null 2>&1; then
+    exec nm-connection-editor
+fi
+
+exec foot -e nmtui

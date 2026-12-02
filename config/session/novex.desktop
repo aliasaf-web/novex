@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Novex
+Comment=Novex desktop on Sway
+Exec=/usr/local/bin/novex-session
+Icon=novex
+Type=Application
+DesktopNames=sway
+Keywords=novex;sway;wayland;tiling;

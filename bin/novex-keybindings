@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Show the Novex keyboard shortcut reference.
+set -Eeuo pipefail
+
+file="${XDG_CONFIG_HOME:-${HOME}/.config}/novex/keybindings.txt"
+
+if [[ ! -r "$file" ]]; then
+    notify-send -a Novex "Novex" "Keyboard shortcut reference is missing."
+    exit 1
+fi
+
+fuzzel --dmenu \
+    --prompt='Shortcuts  ' \
+    --lines=20 \
+    --width=64 \
+    --anchor=center \
+    <"$file" >/dev/null || true

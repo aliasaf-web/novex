@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Small power menu for Novex.
+set -Eeuo pipefail
+
+choice=$(printf 'Lock\nSuspend\nLog out\nRestart\nShut down\n' | \
+    fuzzel --dmenu \
+        --prompt='Power  ' \
+        --lines=5 \
+        --width=24 \
+        --anchor=bottom-right \
+        --x-margin=6 \
+        --y-margin=40) || exit 0
+
+confirm_action() {
+    local action=$1
+    local answer=""
+
+    answer=$(printf 'No\nYes\n' | \
+        fuzzel --dmenu \
+            --prompt="${action}?  " \
+            --lines=2 \
+            --width=24 \
+            --anchor=center) || return 1
+
+    [[ "$answer" == "Yes" ]]
+}
+
+case "$choice" in
+    Lock)
+        swaylock -f
+        ;;
+    Suspend)
+        systemctl suspend
+        ;;
+    "Log out")
+        swaymsg exit
+        ;;
+    Restart)
+        if confirm_action "Restart"; then
+            systemctl reboot
+        fi
+        ;;
+    "Shut down")
+        if confirm_action "Shut down"; then
+            systemctl poweroff
+        fi
+        ;;
+esac

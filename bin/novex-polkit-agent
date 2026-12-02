@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Start whichever polkit authentication agent is installed.
+set -Eeuo pipefail
+
+agents=(
+    /usr/lib/mate-polkit/polkit-mate-authentication-agent-1
+    /usr/libexec/polkit-mate-authentication-agent-1
+    /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+    /usr/libexec/polkit-gnome-authentication-agent-1
+    /usr/bin/lxpolkit
+)
+
+for agent in "${agents[@]}"; do
+    if [[ -x "$agent" ]]; then
+        exec "$agent"
+    fi
+done
+
+printf 'Novex: no polkit authentication agent found.\n' >&2
+exit 0

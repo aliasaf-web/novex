@@ -1,0 +1,152 @@
+# Novex - a clean, Windows-familiar tiling desktop for Debian.
+# Machine-specific settings belong in ~/.config/sway/local.conf.
+
+set $mod Mod4
+set $term foot
+set $menu novex-start
+
+font pango:Noto Sans 10
+
+# Appearance: flat, dark, and free of animation.
+output * bg #0b0e14 solid_color
+
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders smart
+gaps inner 6
+gaps outer 0
+smart_gaps on
+
+# Tiling behaviour.
+focus_follows_mouse no
+mouse_warping none
+workspace_layout default
+floating_modifier $mod normal
+xwayland enable
+
+# class                 border   background  text     indicator  child border
+client.focused          #3b82f6  #1f2937     #f9fafb  #3b82f6    #3b82f6
+client.focused_inactive #334155  #11151c     #cbd5e1  #334155    #334155
+client.unfocused        #1f2937  #0b0e14     #94a3b8  #1f2937    #1f2937
+client.urgent           #ef4444  #7f1d1d     #ffffff  #ef4444    #ef4444
+client.placeholder      #11151c  #0b0e14     #e5e7eb  #11151c    #11151c
+
+seat * xcursor_theme Adwaita 24
+
+# Applications and session controls.
+bindsym $mod+Return exec $term
+bindsym $mod+Space exec $menu
+bindsym $mod+d exec $menu
+bindsym $mod+q kill
+bindsym $mod+f fullscreen toggle
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+e exec novex-power
+bindsym $mod+Escape exec novex-power
+bindsym $mod+l exec swaylock -f
+bindsym $mod+b exec pkill -SIGUSR1 waybar
+bindsym $mod+n exec novex-network
+bindsym $mod+a exec novex-audio
+bindsym $mod+slash exec novex-keybindings
+
+# Focus and window movement.
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# Workspaces.
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+
+bindsym $mod+Tab workspace back_and_forth
+bindsym $mod+Ctrl+Left workspace prev
+bindsym $mod+Ctrl+Right workspace next
+
+# Scratchpad acts as a simple "minimise" area.
+bindsym $mod+Shift+minus move scratchpad
+bindsym $mod+minus scratchpad show
+
+# Resize mode.
+mode "resize" {
+    bindsym Left resize shrink width 20 px
+    bindsym Down resize grow height 20 px
+    bindsym Up resize shrink height 20 px
+    bindsym Right resize grow width 20 px
+
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# Screenshots.
+bindsym Print exec novex-screenshot full
+bindsym Shift+Print exec novex-screenshot area
+bindsym $mod+Shift+s exec novex-screenshot area
+
+# Audio, microphone, brightness, and media keys.
+bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym --locked XF86MonBrightnessUp exec brightnessctl set +5%
+bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+bindsym --locked XF86AudioNext exec playerctl next
+bindsym --locked XF86AudioPrev exec playerctl previous
+
+# Dialogs and utility windows float; normal application windows tile.
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="dialog"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_type="utility"] floating enable
+for_window [app_id="pavucontrol"] floating enable
+for_window [app_id="org.pulseaudio.pavucontrol"] floating enable
+for_window [app_id="nm-connection-editor"] floating enable
+for_window [app_id="blueman-manager"] floating enable
+for_window [app_id="thunar" title="File Operation Progress"] floating enable
+for_window [app_id="firefox" title="Picture-in-Picture"] floating enable, sticky enable
+for_window [app_id="org.mozilla.firefox" title="Picture-in-Picture"] floating enable, sticky enable
+for_window [app_id="firefox"] inhibit_idle fullscreen
+for_window [app_id="org.mozilla.firefox"] inhibit_idle fullscreen
+
+# Session services.
+exec mako
+exec nm-applet --indicator
+exec blueman-applet
+exec udiskie --automount --notify
+exec novex-polkit-agent
+exec novex-idle
+exec novex-first-login
+
+# Windows 10-style bottom taskbar. Waybar is managed by Sway.
+bar {
+    id main
+    position bottom
+    swaybar_command waybar
+}
+
+include ~/.config/sway/config.d/*.conf
+include ~/.config/sway/local.conf

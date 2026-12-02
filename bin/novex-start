@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Open the Novex application menu above the bottom-left Start button.
+set -Eeuo pipefail
+
+if pgrep -x fuzzel >/dev/null 2>&1; then
+    pkill -x fuzzel
+    exit 0
+fi
+
+exec fuzzel
