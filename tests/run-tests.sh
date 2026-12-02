@@ -490,6 +490,12 @@ assert "Debian 13" in proc.stderr or "Debian 13" in proc.stdout, proc.stdout + p
 expect "novex-doctor reports the login-screen entry" \
     grep -q 'wayland-sessions' bin/novex-doctor
 
+expect "novex-doctor notices a missing display manager" \
+    grep -q 'apt install -y lightdm' bin/novex-doctor
+
+expect "novex-doctor offers the TTY fallback" \
+    grep -q 'novex-session' bin/novex-doctor
+
 # ---------------------------------------------------------------------------
 section "Security and robustness"
 
