@@ -109,6 +109,20 @@ echo
 echo "Login screen"
 system_session=/usr/share/wayland-sessions/novex.desktop
 user_session=$data_home/wayland-sessions/novex.desktop
+greeter=
+for candidate in lightdm gdm3 gdm sddm greetd ly; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        greeter=$candidate
+        break
+    fi
+done
+if [ -n "$greeter" ]; then
+    ok "display manager present ($greeter)"
+else
+    warn "no display manager found - nothing will offer Novex at the login screen"
+    warn "install one with: sudo apt install -y lightdm"
+    warn "or start the session from a TTY with: novex-session"
+fi
 if [ -f "$system_session" ]; then
     ok "session entry registered ($system_session)"
 elif [ -f "$user_session" ]; then
