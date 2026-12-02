@@ -1,111 +1,84 @@
+/* Novex Waybar style — dark, flat, Windows-familiar */
 * {
-    border: none;
-    border-radius: 0;
-    font-family: "Noto Sans", sans-serif;
-    font-size: 12px;
-    min-height: 0;
+  border: none;
+  border-radius: 0;
+  font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+  font-size: 12px;
+  min-height: 0;
 }
 
 window#waybar {
-    background: #11151c;
-    color: #e5e7eb;
-    border-top: 1px solid #263041;
-}
-
-#custom-start {
-    background: #2563eb;
-    color: #ffffff;
-    font-weight: bold;
-    padding: 0 14px;
-}
-
-#custom-start:hover {
-    background: #1d4ed8;
+  background: #0b0e14;
+  color: #e5e7eb;
+  border-top: 1px solid #1f2937;
 }
 
 #workspaces {
-    margin-left: 4px;
+  background: transparent;
 }
 
 #workspaces button {
-    color: #94a3b8;
-    background: transparent;
-    padding: 0 8px;
-    border-bottom: 2px solid transparent;
+  padding: 0 10px;
+  color: #94a3b8;
+  background: transparent;
 }
 
 #workspaces button:hover {
-    background: #1b2432;
-    color: #f9fafb;
+  background: #1f2937;
+  color: #e5e7eb;
 }
 
 #workspaces button.focused {
-    color: #ffffff;
-    background: #1b2432;
-    border-bottom: 2px solid #3b82f6;
+  background: #3b82f6;
+  color: #ffffff;
 }
 
 #workspaces button.urgent {
-    color: #ffffff;
-    background: #dc2626;
+  background: #ef4444;
+  color: #ffffff;
 }
 
-#taskbar {
-    margin-left: 4px;
+#wlr-taskbar {
+  padding: 0 4px;
 }
 
-#taskbar button {
-    background: transparent;
-    padding: 0 6px;
-    border-bottom: 2px solid transparent;
+#wlr-taskbar button {
+  padding: 0 8px;
+  color: #cbd5e1;
 }
 
-#taskbar button:hover {
-    background: #1b2432;
+#wlr-taskbar button.active {
+  background: #1f2937;
+  color: #ffffff;
+  border-bottom: 2px solid #3b82f6;
 }
 
-#taskbar button.active {
-    background: #1b2432;
-    border-bottom: 2px solid #3b82f6;
+#window {
+  padding: 0 12px;
+  color: #94a3b8;
 }
 
-#tray,
-#network,
-#pulseaudio,
-#backlight,
-#battery,
-#clock,
-#custom-power {
-    padding: 0 9px;
-}
-
-#custom-power {
-    color: #fca5a5;
-}
-
-#custom-power:hover {
-    background: #7f1d1d;
-    color: #ffffff;
-}
-
-#battery.warning {
-    color: #facc15;
-}
-
-#battery.critical {
-    color: #f87171;
+#tray, #network, #pulseaudio, #backlight, #battery, #clock {
+  padding: 0 10px;
+  color: #e5e7eb;
 }
 
 #network.disconnected {
-    color: #f87171;
+  color: #ef4444;
 }
 
-tooltip {
-    background: #11151c;
-    border: 1px solid #3b82f6;
-    color: #e5e7eb;
+#battery.charging {
+  color: #22c55e;
 }
 
-tooltip label {
-    color: #e5e7eb;
+#battery.warning:not(.charging) {
+  color: #f59e0b;
+}
+
+#battery.critical:not(.charging) {
+  color: #ef4444;
+}
+
+#clock {
+  font-weight: bold;
 }

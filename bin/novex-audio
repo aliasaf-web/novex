@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-# Open the PulseAudio/PipeWire volume control.
-set -Eeuo pipefail
-
-exec pavucontrol

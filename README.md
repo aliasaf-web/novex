@@ -1,98 +1,70 @@
-# Novex
+# Novex — Clean Debian 13 Desktop
 
-A clean, lightweight desktop for **Debian 13**, built on the Sway Wayland
-compositor. Novex combines automatic tiling with a familiar Windows 10-style
-bottom taskbar: a bottom-left Start button, visible open applications, and
-system status on the right.
+A simple, lightweight desktop for Debian 13 (Trixie) built on Sway (Wayland).
 
-No top bar, dock, desktop icons, widgets, animations, or vendor lock-in.
+**What you get:**
+- Login page (LightDM) → enter name and password → desktop
+- Bottom taskbar (Waybar) with workspaces, open apps, clock, network, sound, battery
+- App launcher (Fuzzel) — press `Super+Space` to search and open apps
+- Terminal (Alacritty) — press `Super+Enter`
+- File manager (PCManFM) — press `Super+D`
+- Notifications (Mako), screen lock (Swaylock), idle (Swayidle)
+- Chromium browser, audio (PipeWire), Wi-Fi (NetworkManager), Bluetooth (Blueman)
 
-```
-[Novex] [1] [2] [open applications]          [tray] [Online] [Vol 60%] [22%] [12:30] [Power]
-```
+**Key idea:** No desktop environment. Just Debian base + these packages + config files.
 
-## Features
+## Quick install
 
-- **Simple by default:** click the Novex button for applications, click an open
-  app to switch to it, and use the tray for network, sound, battery, and power.
-- **Clean tiling:** windows arrange themselves and fill the screen. Dialogs
-  still float, and any single window can be toggled floating when needed.
-- **Lightweight:** Sway, Waybar, Fuzzel, Mako, Foot, and a small set of GTK
-  utilities. No GNOME or KDE stack.
-- **Portable:** one repository for a laptop and desktop. Username, keyboard
-  layout, monitors, battery, backlight, and GPU are detected or configured per
-  machine.
-- **Official packages only:** no third-party repositories or `curl | sh`
-  installers.
-- **Safe to try:** every replaced configuration file is backed up, and
-  `./uninstall.sh` restores it.
+On a fresh Debian 13 base system:
 
-## Install
-
-On a Debian 13 system with standard utilities and a sudo-capable user:
-
-```sh
+```bash
 git clone https://github.com/aliasaf-web/novex.git
 cd novex
 ./install.sh
 ```
 
-Reboot and log in on TTY1. Novex starts automatically. If you use a display
-manager, select the **Novex** session.
+Then reboot. At the login screen, choose **Sway**, enter your password, and you're in.
 
-For Wi-Fi management on a system currently configured through
-`/etc/network/interfaces`, the installer will offer to migrate to
-NetworkManager. You can also do this explicitly:
+## Keybindings
 
-```sh
-./install.sh --migrate-network
-```
+| Keys | Action |
+|---|---|
+| `Super+Enter` | Open terminal (Alacritty) |
+| `Super+Space` | Open apps (Fuzzel) |
+| `Super+Q` | Close focused window |
+| `Super+Shift+Q` | Close focused window (official Sway style) |
+| `Super+D` | Open file manager (PCManFM) |
+| `Super+1` … `Super+9` | Switch workspace |
+| `Super+Shift+1` … `Super+Shift+9` | Move window to workspace |
+| `Super+Left/Down/Up/Right` | Move focus |
+| `Super+Shift+Left/Down/Up/Right` | Move window |
+| `Super+F` | Fullscreen |
+| `Super+L` | Lock screen |
+| `Super+Shift+E` | Exit Sway |
+| `Super+Shift+R` | Reload Sway config |
+| `Super+B` | Show/hide bottom bar |
+| `Print` | Screenshot |
 
-See [docs/INSTALL.md](docs/INSTALL.md) for options, updates, and recovery.
+Full list: `docs/KEYBINDINGS.md`
 
-## Everyday use
+## Docs
 
-| Action | How |
-| --- | --- |
-| Open an application | Click **Novex**, or press `Super+Space` |
-| Switch applications | Click its icon in the bottom bar |
-| Switch workspace | Click a number, or press `Super+1` … `Super+9` |
-| Close a window | `Super+Q` |
-| Lock the screen | `Super+L` |
-| Power off or restart | Click **Power**, or press `Super+Esc` |
-| See all shortcuts | `Super+/` |
-
-Full list: [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
-
-## Multiple machines
-
-The shared configuration is hardware-independent. Machine-specific settings
-live in `~/.config/sway/local.conf`, generated on first install from the
-machine's keyboard configuration. To reproduce a machine's setup from the
-repository, place its settings in:
-
-```
-hosts/<hostname>/sway.conf
-```
-
-See [hosts/README.md](hosts/README.md) and
-[docs/HARDWARE.md](docs/HARDWARE.md).
+- `docs/INSTALL.md` — step-by-step install (one command at a time)
+- `docs/KEYBINDINGS.md` — all shortcuts
+- `docs/TROUBLESHOOTING.md` — login loop fix and common issues
 
 ## Uninstall
 
-```sh
+```bash
 ./uninstall.sh
 ```
 
-This removes Novex and restores backed-up configuration. Installed Debian
-packages are left in place. See [docs/UNINSTALL.md](docs/UNINSTALL.md).
+Restores your previous configs from backup.
 
-## Development checks
+## Requirements
 
-```sh
-./tests/run-tests.sh
-```
+- Debian 13 (Trixie), amd64
+- Internet for `apt`
+- A user account with `sudo`
 
-The test suite checks shell syntax, package-list consistency, the Waybar
-configuration, installer entry points, and Sway configuration when Sway is
-available.
+Only official Debian packages are used. No `curl | sh`.

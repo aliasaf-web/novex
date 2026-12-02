@@ -1,104 +1,95 @@
 {
-    "layer": "top",
-    "position": "bottom",
-    "mode": "dock",
-    "exclusive": true,
-    "height": 34,
-    "spacing": 0,
-    "reload_style_on_change": true,
+  // Novex bottom taskbar — Waybar (JSONC)
+  // Based on official Waybar wiki: https://github.com/Alexays/Waybar/wiki/Configuration
+  // Position: bottom, like Windows taskbar.
+  "layer": "top",
+  "position": "bottom",
+  "height": 32,
+  "spacing": 4,
+  "exclusive": true,
 
-    "modules-left": [
-        "custom/start",
-        "sway/workspaces",
-        "wlr/taskbar"
-    ],
-    "modules-center": [],
-    "modules-right": [
-        "tray",
-        "network",
-        "pulseaudio",
-        "backlight",
-        "battery",
-        "clock",
-        "custom/power"
-    ],
+  "modules-left": [
+    "sway/workspaces",
+    "wlr/taskbar"
+  ],
+  "modules-center": [
+    "sway/window"
+  ],
+  "modules-right": [
+    "tray",
+    "network",
+    "pulseaudio",
+    "backlight",
+    "battery",
+    "clock"
+  ],
 
-    "custom/start": {
-        "format": "Novex",
-        "on-click": "novex-start",
-        "tooltip": false
-    },
-
-    "sway/workspaces": {
-        "all-outputs": false,
-        "disable-scroll": false,
-        "format": "{name}"
-    },
-
-    "wlr/taskbar": {
-        "format": "{icon}",
-        "icon-theme": "Adwaita",
-        "icon-size": 20,
-        "all-outputs": true,
-        "active-first": false,
-        "sort-by-app-id": true,
-        "tooltip-format": "{title}",
-        "on-click": "activate",
-        "on-click-middle": "close"
-    },
-
-    "tray": {
-        "icon-size": 18,
-        "spacing": 8,
-        "show-passive-items": true
-    },
-
-    "network": {
-        "format-wifi": "{essid} {signalStrength}%",
-        "format-ethernet": "Online",
-        "format-disconnected": "Offline",
-        "max-length": 24,
-        "tooltip-format": "{ifname}: {ipaddr}",
-        "on-click": "novex-network"
-    },
-
-    "pulseaudio": {
-        "format": "Vol {volume}%",
-        "format-muted": "Muted",
-        "tooltip-format": "{desc}",
-        "scroll-step": 5,
-        "on-click": "novex-audio",
-        "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
-        "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-    },
-
-    "backlight": {
-        "format": "Bright {percent}%",
-        "tooltip": false,
-        "on-scroll-up": "brightnessctl set +5%",
-        "on-scroll-down": "brightnessctl set 5%-"
-    },
-
-    "battery": {
-        "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{capacity}%",
-        "format-charging": "+{capacity}%",
-        "format-plugged": "{capacity}%",
-        "format-full": "{capacity}%",
-        "tooltip-format": "{timeTo}"
-    },
-
-    "clock": {
-        "format": "{:%H:%M}",
-        "tooltip-format": "{:%A, %d %B %Y}"
-    },
-
-    "custom/power": {
-        "format": "Power",
-        "on-click": "novex-power",
-        "tooltip": false
+  "sway/workspaces": {
+    "disable-scroll": true,
+    "format": "{name}",
+    "persistent-workspaces": {
+      "*": [1, 2, 3, 4, 5]
     }
+  },
+
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 20,
+    "icon-theme": "Adwaita",
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "ignore-fixed-output": true,
+    "all-outputs": true,
+    "active-first": true,
+    "sort-by-app-id": false
+  },
+
+  "sway/window": {
+    "format": "{title}",
+    "max-length": 60
+  },
+
+  "tray": {
+    "icon-size": 18,
+    "spacing": 8
+  },
+
+  "network": {
+    "format-wifi": "� {essid} ({signalStrength}%)",
+    "format-ethernet": "󰈀 {ipaddr}",
+    "format-disconnected": "� disconnected",
+    "tooltip-format-wifi": "{essid} {ipaddr}",
+    "on-click": "nm-connection-editor"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "� muted",
+    "format-icons": {
+      "default": ["󰕿", "󰕾", "󰕽"]
+    },
+    "on-click": "pavucontrol"
+  },
+
+  "backlight": {
+    "format": "{icon} {percent}%",
+    "format-icons": ["󰃞", "󰃟", "󰃠"]
+  },
+
+  "battery": {
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰀿", "󰀾", "󰀽", "󰀼", "󰀻", "󰀺"],
+    "format-full": "󰂸 {capacity}%",
+    "format-warning": "󰁺 {capacity}%",
+    "format-critical": "󰂃 {capacity}%",
+    "interval": 10
+  },
+
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%A, %d %B %Y}",
+    "tooltip": false
+  }
 }

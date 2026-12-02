@@ -1,26 +1,21 @@
+# Novex Mako config — notifications
+# Location: ~/.config/mako/config
+# Man: mako(5)
+
 font=Noto Sans 10
-background-color=#11151c
+background-color=#0b0e14f2
 text-color=#e5e7eb
 border-color=#3b82f6
-border-size=1
-border-radius=0
-width=360
-height=120
-outer-margin=0,0,46,0
-margin=12
-padding=12
+border-size=2
+border-radius=6
+progress-color=#3b82f6
 default-timeout=5000
-ignore-timeout=0
-icons=1
-max-icon-size=32
-icon-path=/usr/share/icons/Adwaita
+ignore-timeout=1
+max-history=5
 layer=overlay
-anchor=bottom-right
-group-by=app-name
-on-button-left=dismiss
-on-button-right=dismiss-all
-on-touch=dismiss
-
-[urgency=critical]
-border-color=#ef4444
-default-timeout=0
+anchor=top-right
+margin=10
+padding=10
+width=320
+height=100
+outer-margin=10

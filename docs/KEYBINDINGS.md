@@ -1,35 +1,54 @@
-# Keyboard shortcuts
+# Keybindings
 
-`Super` is the Windows/Command key.
+`Super` = Windows key (Mod4).
 
-| Shortcut | Action |
-| --- | --- |
-| `Super+Enter` | Open a terminal |
-| `Super+Space` or `Super+D` | Open the Start application menu |
-| `Super+Q` | Close the focused window |
-| `Super+F` | Toggle fullscreen |
-| `Super+B` | Show or hide the bottom bar |
-| `Super+N` | Network settings |
-| `Super+A` | Sound settings |
-| `Super+L` | Lock the screen |
-| `Super+/` | Show the shortcut list on screen |
-| `Super+Esc` | Power menu |
-| `Super+Arrow keys` | Move focus |
-| `Super+Shift+Arrow keys` | Move the focused window |
-| `Super+1` … `Super+9` | Switch workspace |
+## Apps
+
+| Keys | Action |
+|---|---|
+| `Super+Enter` | Terminal (Alacritty) |
+| `Super+Space` | App launcher (Fuzzel) |
+| `Super+D` | File manager (PCManFM) |
+| `Super+Q` | Close focused window |
+| `Super+Shift+Q` | Close focused window (official Sway style) |
+| `Super+F` | Fullscreen toggle |
+| `Super+Shift+Space` | Floating toggle |
+| `Super+Space` (in tiling) | Focus mode toggle |
+
+## Workspaces
+
+| Keys | Action |
+|---|---|
+| `Super+1` … `Super+9` | Go to workspace 1-9 |
 | `Super+Shift+1` … `Super+Shift+9` | Move window to workspace |
-| `Super+Tab` | Previous workspace |
-| `Super+Ctrl+Left/Right` | Previous/next workspace |
-| `Super+R` | Resize mode; arrows resize, `Enter` or `Esc` exits |
-| `Super+Shift+Space` | Toggle floating for one window |
-| `Super+-` | Show scratchpad windows |
-| `Super+Shift+-` | Move window to the scratchpad |
-| `Super+Shift+C` | Reload the Sway configuration |
-| `Print` | Screenshot the whole screen |
-| `Shift+Print` or `Super+Shift+S` | Screenshot a selected area |
-| Media keys | Volume, microphone mute, brightness, and playback |
+| `Super+Tab` | Back and forth workspace |
 
-Screenshots are saved under `Pictures/Screenshots` and copied to the clipboard.
+## Move focus / window
 
-Normal application windows tile automatically. Dialogs and utility windows
-float so applications behave as expected.
+| Keys | Action |
+|---|---|
+| `Super+Left/Down/Up/Right` | Focus left/down/up/right |
+| `Super+Shift+Left/Down/Up/Right` | Move window |
+| `Super+B` / `Super+V` | Split horizontal / vertical |
+| `Super+S` / `Super+W` / `Super+E` | Stacking / tabbed / split layout |
+| `Super+R` | Resize mode (arrows to resize, Enter/Esc to exit) |
+| `Super+Shift+Minus` / `Super+Minus` | Scratchpad (minimise) |
+
+## System
+
+| Keys | Action |
+|---|---|
+| `Super+L` | Lock screen |
+| `Super+Shift+E` | Exit Sway |
+| `Super+Shift+C` / `Super+Shift+R` | Reload config |
+| `Super+B` | Show/hide bottom bar |
+| `Print` | Full screenshot |
+| `Shift+Print` / `Super+Shift+S` | Area screenshot |
+| `XF86Audio*` | Volume / mute |
+| `XF86MonBrightness*` | Brightness |
+| `XF86AudioPlay/Next/Prev` | Media |
+
+## Mouse
+
+Hold `Super` + left mouse to drag floating windows.
+Hold `Super` + right mouse to resize floating windows.
