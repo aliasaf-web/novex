@@ -34,6 +34,11 @@ ok() {
 
 no() {
     FAIL=$((FAIL + 1))
+    # Under GitHub Actions, surface the name as an annotation: the job log is
+    # not always reachable, and an annotation says which check failed.
+    if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+        printf '::error title=test failure::%s\n' "$1"
+    fi
     FAILED_NAMES="$FAILED_NAMES
   - $1"
     printf '  FAIL  %s\n' "$1"
