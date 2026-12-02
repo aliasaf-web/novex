@@ -1,0 +1,109 @@
+#!/bin/sh
+# Novex desktop - wallpaper control.
+#
+#   novex-wallpaper                 set the current wallpaper (or the first one)
+#   novex-wallpaper --next          advance to the next image in the folder
+#   novex-wallpaper --prev          go back one image
+#   novex-wallpaper --list          list the available wallpapers
+#   novex-wallpaper FILE            set a specific image
+#
+# Folder: $NOVEX_WALLPAPER_DIR (default ~/.local/share/novex/wallpapers).
+# Scaling: $NOVEX_WALLPAPER_MODE (fill | fit | stretch | center | tile).
+
+set -eu
+
+image_dir=${NOVEX_WALLPAPER_DIR:-$HOME/.local/share/novex/wallpapers}
+mode=${NOVEX_WALLPAPER_MODE:-fill}
+state_dir=${XDG_CACHE_HOME:-$HOME/.cache}/novex
+state_file=$state_dir/wallpaper
+
+usage() {
+    cat <<'EOF'
+usage: novex-wallpaper [--next|--prev|--list|FILE]
+EOF
+}
+
+# Print the wallpaper files in a stable order.
+list_wallpapers() {
+    find "$image_dir" -maxdepth 1 -type f \
+        \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null |
+        LC_ALL=C sort
+}
+
+apply() {
+    file=$1
+    if [ ! -f "$file" ]; then
+        echo "novex-wallpaper: no such file: $file" >&2
+        exit 1
+    fi
+    if ! command -v swaybg >/dev/null 2>&1; then
+        echo "novex-wallpaper: swaybg is not installed" >&2
+        exit 127
+    fi
+    pkill -x swaybg >/dev/null 2>&1 || true
+    mkdir -p "$state_dir"
+    printf '%s\n' "$file" >"$state_file"
+    exec swaybg -i "$file" -m "$mode"
+}
+
+current() {
+    [ -f "$state_file" ] && cat "$state_file" || true
+}
+
+step() {
+    direction=$1
+    files=$(list_wallpapers)
+    if [ -z "$files" ]; then
+        echo "novex-wallpaper: no images in $image_dir" >&2
+        exit 1
+    fi
+    count=$(printf '%s\n' "$files" | wc -l)
+    active=$(current)
+    index=0
+    n=0
+    for f in $files; do
+        if [ "$f" = "$active" ]; then
+            index=$n
+        fi
+        n=$((n + 1))
+    done
+    case "$direction" in
+        next) index=$(( (index + 1) % count )) ;;
+        prev) index=$(( (index - 1 + count) % count )) ;;
+    esac
+    target=$(printf '%s\n' "$files" | sed -n "$((index + 1))p")
+    apply "$target"
+}
+
+case "${1:-}" in
+    -h|--help|help)
+        usage
+        exit 0
+        ;;
+    --list)
+        list_wallpapers
+        exit 0
+        ;;
+    --next)
+        step next
+        ;;
+    --prev)
+        step prev
+        ;;
+    "")
+        active=$(current)
+        if [ -n "$active" ] && [ -f "$active" ]; then
+            apply "$active"
+        else
+            first=$(list_wallpapers | sed -n '1p')
+            if [ -z "$first" ]; then
+                echo "novex-wallpaper: no images in $image_dir" >&2
+                exit 1
+            fi
+            apply "$first"
+        fi
+        ;;
+    *)
+        apply "$1"
+        ;;
+esac

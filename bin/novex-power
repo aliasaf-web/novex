@@ -1,0 +1,68 @@
+#!/bin/sh
+# Novex desktop - session menu.
+#
+# With no argument it shows a menu (bound to Super+X); with an argument it
+# performs the action directly, which is what the labwc menu and other
+# scripts use:
+#
+#   novex-power lock | logout | suspend | reboot | poweroff
+
+set -eu
+
+usage() {
+    cat <<'EOF'
+usage: novex-power [lock|logout|suspend|reboot|poweroff]
+
+  With no argument, shows the session menu.
+EOF
+}
+
+pick() {
+    if command -v tofi >/dev/null 2>&1; then
+        tofi --prompt-text "Session"
+    elif command -v bemenu >/dev/null 2>&1; then
+        bemenu --prompt "Session"
+    else
+        echo "novex-power: install tofi (or bemenu) to use the session menu" >&2
+        exit 127
+    fi
+}
+
+action=${1:-}
+
+case "$action" in
+    -h|--help|help)
+        usage
+        exit 0
+        ;;
+esac
+
+if [ -z "$action" ]; then
+    action=$(printf '%s\n' "Lock" "Log out" "Suspend" "Reboot" "Shut down" | pick) || exit 0
+fi
+
+case "$action" in
+    lock|Lock)
+        exec novex-lock
+        ;;
+    logout|"Log out")
+        exec labwc --exit
+        ;;
+    suspend|Suspend)
+        # Lock first so a wake never reveals the session.
+        novex-lock >/dev/null 2>&1 &
+        sleep 1
+        exec systemctl suspend
+        ;;
+    reboot|Reboot)
+        exec systemctl reboot
+        ;;
+    poweroff|"Shut down")
+        exec systemctl poweroff
+        ;;
+    *)
+        echo "novex-power: unknown action '$action'" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

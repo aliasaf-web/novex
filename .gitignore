@@ -1,0 +1,12 @@
+# Editor and OS noise
+*~
+*.swp
+.DS_Store
+
+# Python bytecode from the wallpaper generator and tests
+__pycache__/
+*.py[cod]
+
+# Local test output
+/tmp/
+*.log

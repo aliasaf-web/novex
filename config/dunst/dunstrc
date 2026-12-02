@@ -1,0 +1,67 @@
+# Novex desktop - notification daemon (dunst).
+# Reference: dunst(5).  Installed to ~/.config/dunst/dunstrc.
+# Reload with: dunstctl reload
+
+[global]
+    monitor = 0
+    follow = mouse
+    width = 380
+    height = 120
+    origin = top-right
+    offset = 18x18
+    scale = 0
+    padding = 14
+    horizontal_padding = 16
+    text_icon_padding = 12
+    frame_width = 2
+    frame_color = "#f0b26b"
+    gap_size = 10
+    separator_color = frame
+    separator_height = 1
+    font = Inter 10
+    line_height = 4
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    show_age_threshold = 60
+    ellipsize = middle
+    ignore_newline = no
+    stack_duplicates = true
+    hide_duplicate_count = false
+    show_indicators = yes
+    icon_position = left
+    min_icon_size = 24
+    max_icon_size = 64
+    icon_path = /usr/share/icons/Papirus-Dark/48x48/status/:/usr/share/icons/Papirus-Dark/48x48/devices/:/usr/share/icons/hicolor/48x48/apps
+    icon_theme = Papirus-Dark
+    enable_recursive_icon_lookup = true
+    sticky_history = yes
+    history_length = 40
+    dmenu = /usr/bin/tofi --dmenu
+    browser = /usr/bin/xdg-open
+    always_run_script = true
+    title = Dunst
+    class = Dunst
+    corner_radius = 12
+    ignore_dbusclose = false
+    force_xwayland = false
+    keyboard_shortcuts = false
+
+[urgency_low]
+    background = "#1d1a26"
+    foreground = "#9a94ab"
+    frame_color = "#39344a"
+    timeout = 5
+
+[urgency_normal]
+    background = "#1d1a26"
+    foreground = "#ecebf2"
+    frame_color = "#f0b26b"
+    timeout = 8
+
+[urgency_critical]
+    background = "#2a1a22"
+    foreground = "#f08c9b"
+    frame_color = "#e8697f"
+    timeout = 0
