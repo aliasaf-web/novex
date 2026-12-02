@@ -314,25 +314,29 @@ fi
 copy_tree assets/wallpapers "$STATE_DIR/wallpapers"
 
 log "registering the session with the display manager"
-SESSION_TARGET=/usr/share/wayland-sessions/novex.desktop
+SESSION_DIR=${NOVEX_SESSION_DIR:-/usr/share/wayland-sessions}
+SESSION_TARGET=$SESSION_DIR/novex.desktop
 session_installed=no
-if [ -d /usr/share/wayland-sessions ] && [ "$DRY_RUN" = "no" ]; then
-    if [ -w /usr/share/wayland-sessions ]; then
+if [ "$DRY_RUN" = "no" ]; then
+    if [ -w "$SESSION_DIR" ]; then
         install -m 0644 "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"
         session_installed=yes
     elif command -v sudo >/dev/null 2>&1; then
         # Ask for the password if needed: a fresh install has no cached sudo
         # ticket, and silently falling back would hide the session from most
-        # greeters.
+        # greeters.  The directory itself is created too: a minimal Debian has
+        # no /usr/share/wayland-sessions until something ships it, and a
+        # missing directory must not demote Novex to a path greeters ignore.
         log "writing $SESSION_TARGET (needs root)"
-        if sudo install -m 0644 \
-            "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"; then
+        if sudo mkdir -p "$SESSION_DIR" &&
+            sudo install -m 0644 \
+                "$SCRIPT_DIR/config/wayland-sessions/novex.desktop" "$SESSION_TARGET"; then
             session_installed=yes
         else
             warn "sudo install failed; falling back to a user session file"
         fi
     fi
-elif [ "$DRY_RUN" = "yes" ]; then
+else
     printf '    would install session file to %s\n' "$SESSION_TARGET"
 fi
 

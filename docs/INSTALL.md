@@ -116,6 +116,18 @@ missing package, `[warn]` lines are optional.
 appear, check that the file is there and that LightDM is running Wayland
 sessions (Debian's LightDM does by default).
 
+Installing LightDM after Novex is fine — Novex does not need to run again — but
+an install made while no display manager existed may have registered the
+session in `~/.local/share/wayland-sessions/`, which greeters ignore. Copy it
+into place:
+
+```sh
+sudo install -D -m644 ~/.local/share/wayland-sessions/novex.desktop \
+    /usr/share/wayland-sessions/novex.desktop
+```
+
+`novex-doctor` says which of the two locations your session entry is in.
+
 **greetd** needs the session in its config, for example:
 
 ```toml

@@ -496,6 +496,72 @@ expect "novex-doctor notices a missing display manager" \
 expect "novex-doctor offers the TTY fallback" \
     grep -q 'novex-session' bin/novex-doctor
 
+# The system session directory does not exist on a minimal Debian until
+# something ships it, so the installer must create it rather than demote the
+# session to a user path that greeters ignore.
+expect "install.sh creates the session directory when it is missing" \
+    grep -q 'sudo mkdir -p "$SESSION_DIR"' install.sh
+
+expect "install.sh still falls back when it cannot use sudo" \
+    grep -q 'falling back to a user session file' install.sh
+
+# Minimal Debian has no /usr/share/wayland-sessions until something ships it.
+# The installer must create it, otherwise the session lands in a user path that
+# greeters ignore and the login screen shows nothing called "Novex".
+expect "install.sh creates and populates the session directory" sh -c '
+root=$(mktemp -d)
+mkdir -p "$root/bin"
+printf "#!/bin/sh\n[ \"\${1:-}\" = \"-v\" ] && exit 0\nexec \"\$@\"\n" > "$root/bin/sudo"
+chmod +x "$root/bin/sudo"
+PATH="$root/bin:$PATH" NOVEX_SESSION_DIR="$root/sessions" \
+    HOME="$root/home" XDG_CONFIG_HOME="$root/home/.config" \
+    XDG_DATA_HOME="$root/home/.local/share" \
+    ./install.sh --no-packages --no-verify --prefix "$root/prefix"
+test -f "$root/sessions/novex.desktop"
+status=$?
+rm -rf "$root"
+exit $status
+'
+
+expect "install.sh falls back when sudo cannot write the session file" sh -c '
+root=$(mktemp -d)
+mkdir -p "$root/bin"
+printf "#!/bin/sh\n[ \"\${1:-}\" = \"-v\" ] && exit 0\nexit 1\n" > "$root/bin/sudo"
+chmod +x "$root/bin/sudo"
+out=$(PATH="$root/bin:$PATH" NOVEX_SESSION_DIR="$root/sessions" \
+    HOME="$root/home" XDG_CONFIG_HOME="$root/home/.config" \
+    XDG_DATA_HOME="$root/home/.local/share" \
+    ./install.sh --no-packages --no-verify --prefix "$root/prefix" 2>&1)
+echo "$out" | grep -q "falling back to a user session file" &&
+    test -f "$root/prefix/.local/share/wayland-sessions/novex.desktop"
+status=$?
+rm -rf "$root"
+exit $status
+'
+
+expect "novex-doctor says how to fix a user-only session file" sh -c '
+d=$(mktemp -d)
+mkdir -p "$d/.local/share/wayland-sessions"
+printf "[Desktop Entry]\nName=Novex\n" > "$d/.local/share/wayland-sessions/novex.desktop"
+HOME="$d" XDG_CONFIG_HOME="$d/.config" XDG_DATA_HOME="$d/.local/share" \
+    ./bin/novex-doctor 2>&1 | grep -q "sudo install -D -m644"
+status=$?
+rm -rf "$d"
+exit $status
+'
+
+expect "novex-doctor names the display manager it found" sh -c '
+d=$(mktemp -d)
+b=$(mktemp -d)
+printf "#!/bin/sh\n" > "$b/lightdm"
+chmod +x "$b/lightdm"
+HOME="$d" XDG_CONFIG_HOME="$d/.config" XDG_DATA_HOME="$d/.local/share" \
+    PATH="$b:$PATH" ./bin/novex-doctor 2>&1 | grep -q "display manager present (lightdm)"
+status=$?
+rm -rf "$d" "$b"
+exit $status
+'
+
 # ---------------------------------------------------------------------------
 section "Security and robustness"
 

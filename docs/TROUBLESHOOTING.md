@@ -19,6 +19,13 @@ environment variables.
    If the installer could not write there it used
    `~/.local/share/wayland-sessions/` and printed the `sudo install` line to
    fix it. Most greeters only read the system directory.
+   ```sh
+   sudo install -D -m644 ~/.local/share/wayland-sessions/novex.desktop \
+       /usr/share/wayland-sessions/novex.desktop
+   ```
+   Installing a display manager *after* Novex is fine, but it does not
+   re-register the session: if you added LightDM later, run the line above
+   (or the installer again) and log out and back in.
 2. Check the entry point is executable and on `PATH`:
    ```sh
    command -v novex-session && novex-session --help 2>&1 | head -1

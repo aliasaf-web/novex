@@ -127,7 +127,7 @@ if [ -f "$system_session" ]; then
     ok "session entry registered ($system_session)"
 elif [ -f "$user_session" ]; then
     warn "session entry only in $user_session - most greeters ignore that path"
-    warn "run: sudo install -m644 $user_session $system_session"
+    warn "run: sudo install -D -m644 $user_session $system_session"
 else
     bad "no session entry found; the login screen will not offer Novex"
 fi
