@@ -140,6 +140,10 @@ exec udiskie --automount --notify
 exec novex-polkit-agent
 exec novex-idle
 exec novex-first-login
+# Start desktop portals so waybar's system tray works.
+# On TTY1 sessions there is no systemd user instance, so start them directly.
+exec /usr/lib/xdg-desktop-portal 2>/dev/null || true
+exec /usr/lib/xdg-desktop-portal-wlr 2>/dev/null || true
 exec novex-waybar
 
 include ~/.config/sway/config.d/*.conf
