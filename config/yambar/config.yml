@@ -33,12 +33,15 @@ bar:
     - pulse:
         content:
           string: {text: "{sink_percent}%", margin: 6}
+    # The network module renders one particle per interface, so loopback and
+    # wired ports are filtered out here rather than shown as "offline".
     - network:
         poll-interval: 5000
         content:
           map:
             conditions:
-              state == "up":
-                string: {text: "{ssid}", margin: 6}
+              name == "lo": {empty: {}}
+              ssid != "": {string: {text: "{ssid}", margin: 6}}
+              state == "up": {string: {text: "wired", margin: 6}}
             default:
               string: {text: "offline", foreground: 9a94abff, margin: 6}

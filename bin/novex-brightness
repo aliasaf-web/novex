@@ -35,7 +35,10 @@ case "$1" in
     down) brightnessctl -q set 5%- ;;
 esac
 
-percent=$(brightnessctl -m 2>/dev/null | cut -d, -f4)
+# brightnessctl -m prints one line per device (panel, keyboard backlight, ...);
+# the layout is device,class,current,percent%,max and only the first device
+# belongs in the readout.
+percent=$(brightnessctl -m 2>/dev/null | awk -F, 'NR == 1 { print $4 }')
 [ -n "$percent" ] || percent="?"
 
 if command -v notify-send >/dev/null 2>&1; then
