@@ -990,10 +990,15 @@ test_deb_postinst_ignores_other_arguments() {
 # them into the account that logs in.
 seed_home() {
     # seed_home <sandbox> <battery-dir> [share]
+    #
+    # XDG_CONFIG_HOME and XDG_DATA_HOME are cleared first: CI runners export
+    # them, and the point of the check is where the files land for a plain
+    # HOME. (The session honours both variables; that is covered elsewhere.)
     sandbox=$1
     battery_dir=$2
     share=${3:-$sandbox/share}
-    HOME="$sandbox/home" NOVEX_SHARE="$share" NOVEX_BATTERY_DIR="$battery_dir" \
+    env -u XDG_CONFIG_HOME -u XDG_DATA_HOME \
+        HOME="$sandbox/home" NOVEX_SHARE="$share" NOVEX_BATTERY_DIR="$battery_dir" \
         PATH=/usr/bin:/bin sh "$sandbox/bin/novex-session" --seed-config
 }
 
@@ -1058,7 +1063,8 @@ test_seed_is_quiet_when_absent() {
     sandbox=$(mktemp -d)
     mkdir -p "$sandbox/home"
     result=0
-    HOME="$sandbox/home" NOVEX_SHARE="$sandbox/missing" \
+    env -u XDG_CONFIG_HOME -u XDG_DATA_HOME \
+        HOME="$sandbox/home" NOVEX_SHARE="$sandbox/missing" \
         sh ./bin/novex-session --seed-config || result=1
     [ -e "$sandbox/home/.config" ] && result=1
     rm -rf "$sandbox"
