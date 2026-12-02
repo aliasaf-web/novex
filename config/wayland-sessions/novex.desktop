@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=Novex
-Comment=A calm, keyboard-first Wayland desktop
-Exec=novex-session
-Type=Application
-DesktopNames=Novex
-Keywords=desktop;wayland;labwc;
