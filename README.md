@@ -43,13 +43,26 @@ clipboard    cliphist  history behind Super+V
 
 ## Install
 
+As a Debian package — nothing to do afterwards, the login screen already starts
+Novex:
+
+```sh
+sudo apt install ./novex_1.0.0_all.deb
+sudo reboot
+```
+
+From source, with the same result:
+
 ```sh
 sudo apt install -y git
 git clone https://github.com/aliasaf-web/novex.git && ./novex/install.sh
 sudo reboot
 ```
 
-At the login screen, choose **Novex** and log in.
+The package is built from a checkout with `./packaging/build-deb.sh`; it lands
+in `dist/`. Installing by package is the recommended route because dpkg runs
+the maintainer scripts, so registering the session and making it the login
+screen's default happen inside the install rather than as a step afterwards.
 
 Prefer a single pasted line? It downloads the sources, checks them and runs
 the same installer:

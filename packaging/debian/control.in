@@ -1,0 +1,24 @@
+Package: novex
+Version: @VERSION@
+Architecture: all
+Maintainer: Novex <novex@users.noreply.github.com>
+Section: x11
+Priority: optional
+Installed-Size: @SIZE@
+Depends: labwc, yambar, tofi, swaybg, dunst, gtklock, swayidle, wlopm,
+ wl-clipboard, cliphist, pipewire, pipewire-pulse, wireplumber, alsa-ucm-conf,
+ network-manager, brightnessctl, dbus-user-session, libnotify-bin, polkitd,
+ fonts-inter, fonts-dejavu-core, libgl1-mesa-dri
+Recommends: lightdm, lightdm-gtk-greeter, systemd-timesyncd, bluez,
+ libspa-0.2-bluetooth, rfkill, wireless-regdb
+Description: calm, keyboard-first Wayland desktop for Debian 13
+ Novex is a complete desktop session built on labwc: a top bar showing
+ battery, network, volume and date, a launcher, a clipboard history, a lock
+ screen, and nine small commands that bind the pieces together.
+ .
+ The session is registered with the display manager and, when lightdm has no
+ other session configured, made its default, so logging in starts Novex
+ rather than an empty X session.
+ .
+ Everything is configured with plain text files under ~/.config; they are
+ copied in on first login and never overwritten afterwards.

@@ -1,0 +1,44 @@
+#!/bin/sh
+# Novex - post-installation.
+#
+# Two jobs: tell lightdm to start the Novex session, and switch the login screen
+# on when nothing else is providing one. Nothing here touches a home directory;
+# the per-account configuration is copied in by novex-session at first login.
+
+set -e
+
+case "${1:-}" in
+    configure) ;;
+    *) exit 0 ;;
+esac
+
+lightdm_conf=${NOVEX_LIGHTDM_CONF:-/etc/lightdm/lightdm.conf.d/50-novex.conf}
+systemctl_cmd=${NOVEX_SYSTEMCTL:-systemctl}
+dm_link=${NOVEX_DM_LINK:-/etc/systemd/system/display-manager.service}
+
+# lightdm preselects the empty "Default Xsession" it ships unless a session is
+# configured, and that is not a working desktop. The file is written whether or
+# not lightdm is unpacked yet: apt may configure this package before it reaches
+# lightdm in the same run, and a configuration file nobody reads is harmless
+# while a missing one means the wrong session starts.
+conf_dir=$(dirname -- "$lightdm_conf")
+mkdir -p "$conf_dir"
+printf '[Seat:*]\nuser-session=novex\n' >"$lightdm_conf"
+chmod 644 "$lightdm_conf"
+
+# Only provide the login screen if lightdm is here and no other display manager
+# already owns the job: a machine running gdm or sddm keeps it.
+if command -v lightdm >/dev/null 2>&1 || [ -x /usr/sbin/lightdm ]; then
+    if command -v systemctl >/dev/null 2>&1 && [ ! -e "$dm_link" ]; then
+        $systemctl_cmd enable lightdm >/dev/null 2>&1 || true
+        $systemctl_cmd set-default graphical.target >/dev/null 2>&1 || true
+    fi
+fi
+
+# Bluetooth: present on most laptops, harmless where it is not. Enabled rather
+# than started, so installing a desktop does not switch radios on mid-session.
+if command -v bluetoothctl >/dev/null 2>&1 || [ -x /usr/bin/bluetoothctl ]; then
+    $systemctl_cmd enable bluetooth >/dev/null 2>&1 || true
+fi
+
+exit 0

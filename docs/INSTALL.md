@@ -10,7 +10,46 @@
 Novex installs **no applications**. If you want a terminal, a browser or a
 file manager, install them yourself afterwards; the launcher will find them.
 
-## Option 1: git
+## Option 1: the Debian package
+
+Recommended, because it is the only route with nothing to do afterwards: dpkg
+runs the maintainer scripts, so the session is registered and made lightdm's
+default as part of the install itself.
+
+```sh
+sudo apt install ./novex_1.0.0_all.deb
+sudo reboot
+```
+
+Build the package from a checkout with `./packaging/build-deb.sh`; it lands in
+`dist/`. `apt` pulls every dependency itself, including lightdm on a machine
+that has no login screen yet.
+
+What the package puts where:
+
+- `/usr/bin/novex-*` — the nine commands, on the system `PATH`;
+- `/usr/share/wayland-sessions/novex.desktop` — the session entry;
+- `/usr/share/novex/` — the default configuration and the wallpaper, copied
+  into `~/.config` and `~/.local/share` by `novex-session` the first time an
+  account logs in, and never overwritten afterwards;
+- `/etc/lightdm/lightdm.conf.d/50-novex.conf` — written by `postinst`, removed
+  by `postrm`.
+
+`novex-session --seed-config` re-runs the copy, which restores a file you
+deleted or picks up new defaults after an upgrade, without touching anything
+you have edited.
+
+Removing it is `sudo apt remove novex`; `purge` removes it the same way, since
+the package keeps nothing in `/etc` as a conffile.
+
+If Novex was installed earlier with the script installer, remove that first —
+the two would both claim `novex-session`:
+
+```sh
+~/.local/share/novex/uninstall.sh
+```
+
+## Option 2: git
 
 ```sh
 sudo apt install -y git
@@ -18,7 +57,7 @@ git clone https://github.com/aliasaf-web/novex.git && ./novex/install.sh
 sudo reboot
 ```
 
-## Option 2: one pasted line
+## Option 3: one pasted line
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/aliasaf-web/novex/main/bootstrap.sh | bash

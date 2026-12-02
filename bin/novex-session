@@ -1,26 +1,111 @@
 #!/bin/sh
 # Novex - session entry point.
 #
-# This is what the login screen runs (installed to /usr/local/bin). It sets up
-# the environment the rest of the desktop expects and then becomes labwc.
+# This is what the login screen runs. It sets up the environment the rest of
+# the desktop expects, copies in the default configuration the first time it is
+# started, and then becomes labwc.
 
 set -u
+
+share=${NOVEX_SHARE:-/usr/share/novex}
+
+# Copy every file below <source> that does not exist below <destination>. Files
+# the person has already edited are left alone, so this is safe to run on every
+# login and after every upgrade.
+seed_tree() {
+    seed_src=$1
+    seed_dst=$2
+    [ -d "$seed_src" ] || return 0
+    find "$seed_src" -type f | while IFS= read -r seed_file; do
+        seed_relative=${seed_file#"$seed_src"/}
+        seed_target=$seed_dst/$seed_relative
+        [ -e "$seed_target" ] && continue
+        mkdir -p "$(dirname -- "$seed_target")"
+        cp "$seed_file" "$seed_target" || return 1
+    done
+}
+
+# The bar needs the battery device name, which differs between laptops, and a
+# wrong name stops yambar from starting at all. Fill it in, or drop the battery
+# block entirely on a machine without one.
+seed_bar() {
+    seed_source=$1
+    seed_target=$2
+    [ -f "$seed_source" ] || return 0
+    [ -e "$seed_target" ] && return 0
+    battery=
+    power_supply=${NOVEX_BATTERY_DIR:-/sys/class/power_supply}
+    for candidate in "$power_supply"/BAT* "$power_supply"/CMB*; do
+        if [ -d "$candidate" ]; then
+            battery=$(basename -- "$candidate")
+            break
+        fi
+    done
+    mkdir -p "$(dirname -- "$seed_target")"
+    if [ -n "$battery" ]; then
+        sed "s/@BATTERY@/$battery/" "$seed_source" >"$seed_target" || return 1
+    else
+        awk '
+            /# battery-start/ { skip = 1 }
+            !skip { print }
+            /# battery-end/ { skip = 0 }
+        ' "$seed_source" >"$seed_target" || return 1
+    fi
+}
+
+# A system-wide install (the Debian package) keeps the defaults in
+# /usr/share/novex and hands each account its own copy on first login. A
+# script install has already written them into ~/.config, so this does nothing.
+seed_defaults() {
+    [ -n "${HOME:-}" ] || return 0
+    [ -d "$share/config" ] || return 0
+    config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+    for component in labwc tofi dunst gtklock gtk-3.0; do
+        seed_tree "$share/config/$component" "$config_home/$component" || return 1
+    done
+    seed_bar "$share/config/yambar/config.yml" "$config_home/yambar/config.yml" ||
+        return 1
+    data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+    if [ -f "$share/wallpaper.png" ] && [ ! -e "$data_home/novex/wallpaper.png" ]; then
+        mkdir -p "$data_home/novex"
+        cp "$share/wallpaper.png" "$data_home/novex/wallpaper.png" || return 1
+    fi
+    return 0
+}
 
 case "${1:-}" in
     -h|--help)
         cat <<'EOF'
-usage: novex-session
+usage: novex-session [--seed-config]
 
 Starts the Novex session. Run by the display manager; you should not need to
 run it by hand. From a text console it works too (Ctrl+Alt+F3, log in, run
 novex-session) if the login screen is unavailable.
+
+  --seed-config   copy any default configuration that is missing into
+                  ~/.config and ~/.local/share, then exit. Existing files are
+                  never overwritten. Use it to restore a file you deleted, or
+                  to pick up new defaults after an upgrade.
 EOF
+        exit 0
+        ;;
+    --seed-config)
+        seed_defaults || {
+            printf 'novex-session: could not write the default configuration\n' >&2
+            exit 1
+        }
         exit 0
         ;;
 esac
 
-# The helpers live in ~/.local/bin. Greeters do not guarantee it is on PATH,
-# and the bar, the launcher and the key bindings all call them by name.
+# Defaults first, so the bar and the launcher find their configuration.
+# A failure here is not fatal: a missing file is worth a warning, not a login
+# that cannot complete.
+seed_defaults || printf 'novex-session: some default configuration could not be written\n' >&2
+
+# The helpers live in /usr/bin for a package install and in ~/.local/bin for a
+# script install. Greeters do not guarantee either is on PATH, and the bar, the
+# launcher and the key bindings all call them by name.
 PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
 export PATH
 
