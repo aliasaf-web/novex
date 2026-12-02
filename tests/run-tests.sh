@@ -477,16 +477,96 @@ run_uninstall() {
 }
 
 test_dry_run() {
+    # A dry run must write nothing at all, and must never touch the manifest of
+    # an install that already exists: truncating it would leave the uninstaller
+    # with nothing to remove.
     root=$(mktemp -d)
     ./install.sh --dry-run --prefix "$root/prefix" >"$root/log" 2>&1
     status=$?
-    if [ "$status" -ne 0 ] || [ -e "$root/prefix/.config" ]; then
+    created=$(find "$root/prefix" -mindepth 1 2>/dev/null | wc -l)
+    if [ "$status" -ne 0 ] || [ "$created" -ne 0 ]; then
         rm -rf "$root"
         return 1
     fi
     grep -q 'would install' "$root/log" || { rm -rf "$root"; return 1; }
     rm -rf "$root"
+
+    # Same dry run, this time over a real install.
+    make_sandbox
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    before=$(cksum "$SANDBOX/prefix/.local/share/novex/installed.tsv")
+    ./install.sh --dry-run --prefix "$SANDBOX/prefix" >"$SANDBOX/dry.log" 2>&1
+    status=$?
+    after=$(cksum "$SANDBOX/prefix/.local/share/novex/installed.tsv")
+    entries=$(grep -c . "$SANDBOX/prefix/.local/share/novex/installed.tsv") || entries=0
+    rm -rf "$SANDBOX"
+    [ "$status" -eq 0 ] && [ "$before" = "$after" ] && [ "$entries" -gt 0 ]
+}
+
+test_edited_config_is_archived() {
+    # The docs promise that configuration you edited is archived before it is
+    # replaced. Files Novex wrote itself are replaced silently only while they
+    # still match what is shipped.
+    make_sandbox
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    printf '\n<!-- local edit -->\n' >>"$SANDBOX/prefix/.config/labwc/rc.xml"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    archived=$(grep -rl 'local edit' "$SANDBOX/prefix/.local/share/novex/backups" 2>/dev/null | wc -l)
+    in_place=$(grep -c 'local edit' "$SANDBOX/prefix/.config/labwc/rc.xml" 2>/dev/null) || in_place=0
+    rm -rf "$SANDBOX"
+    [ "$archived" -eq 1 ] && [ "$in_place" -eq 0 ]
+}
+
+test_summary_survives_failed_check() {
+    # A failed self check must not hide where the uninstaller is.
+    make_sandbox
+    mkdir -p "$SANDBOX/elsewhere"
+    PATH="$SANDBOX/bin:$PATH" \
+    HOME="$SANDBOX/elsewhere" \
+    NOVEX_SESSION_DIR="$SANDBOX/sessions" \
+    NOVEX_SYSTEM_BIN="$SANDBOX/system-bin" \
+    NOVEX_OS_RELEASE="$REPO_ROOT/tests/os-release-debian-13" \
+    ./install.sh --no-packages --prefix "$SANDBOX/prefix" >"$SANDBOX/install.log" 2>&1
+    status=$?
+    result=0
+    [ "$status" -eq 1 ] || result=1
+    grep -q 'Undo everything' "$SANDBOX/install.log" || result=1
+    grep -q 'Self check: *failed' "$SANDBOX/install.log" || result=1
+    rm -rf "$SANDBOX"
+    return "$result"
+}
+
+test_doctor_finds_helpers_without_local_bin_on_path() {
+    # ~/.local/bin is only on PATH if it existed when the shell logged in.
+    # The doctor must still see the helpers the session installs there.
+    root=$(mktemp -d)
+    mkdir -p "$root/home/.local/bin"
+    for helper in novex-launcher novex-menu novex-lock novex-clipboard \
+                  novex-volume novex-brightness novex-wifi; do
+        printf '#!/bin/sh\nexit 0\n' >"$root/home/.local/bin/$helper"
+        chmod 755 "$root/home/.local/bin/$helper"
+    done
+    out=$(env -i HOME="$root/home" PATH=/usr/bin:/bin sh bin/novex-doctor 2>&1)
+    rm -rf "$root"
+    printf '%s\n' "$out" |
+        grep -Eq "\[fail\] novex-(launcher|menu|lock|clipboard|volume|brightness|wifi) missing" &&
+        return 1
     return 0
+}
+
+test_preexisting_config_is_replaced() {
+    # Backing a file up must not stop the new version from being installed: the
+    # backup helper used to overwrite the caller's loop variable and wrote the
+    # new file into the backup directory instead.
+    make_sandbox
+    mkdir -p "$SANDBOX/prefix/.config/labwc"
+    printf '<openbox_config>old</openbox_config>\n' >"$SANDBOX/prefix/.config/labwc/rc.xml"
+    run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
+    result=0
+    cmp -s config/labwc/rc.xml "$SANDBOX/prefix/.config/labwc/rc.xml" || result=1
+    grep -rq 'old' "$SANDBOX/prefix/.local/share/novex/backups" || result=1
+    rm -rf "$SANDBOX"
+    return "$result"
 }
 
 test_install_writes_config() {
@@ -516,7 +596,7 @@ test_reinstall_archives_nothing() {
     run_install "$SANDBOX" || { rm -rf "$SANDBOX"; return 1; }
     archived=$(find "$SANDBOX/prefix/.local/share/novex/backups" -name manifest.tsv 2>/dev/null | wc -l)
     lines=$(cat "$SANDBOX"/prefix/.local/share/novex/backups/*/manifest.tsv 2>/dev/null | grep -c .) || lines=0
-    manifest_lines=$(grep -c . "$SANDBOX/prefix/.local/share/novex/installed.tsv")
+    manifest_lines=$(grep -c . "$SANDBOX/prefix/.local/share/novex/installed.tsv") || manifest_lines=0
     duplicates=$(sort "$SANDBOX/prefix/.local/share/novex/installed.tsv" | uniq -d | wc -l)
     rm -rf "$SANDBOX"
     [ "$archived" -eq 0 ] && [ "$lines" -eq 0 ] && [ "$duplicates" -eq 0 ] && [ "$manifest_lines" -gt 0 ]
@@ -610,9 +690,14 @@ test_package_filtering() {
 }
 
 expect "a login screen that already exists is not replaced" test_package_filtering
-expect "dry run changes nothing" test_dry_run
+expect "dry run changes nothing, not even the manifest" test_dry_run
 expect "installer writes the full desktop" test_install_writes_config
 expect "reinstalling archives nothing of its own" test_reinstall_archives_nothing
+expect "edited configuration is archived before it is replaced" test_edited_config_is_archived
+expect "a config that already existed is replaced, not skipped" test_preexisting_config_is_replaced
+expect "failed self check still prints the undo path" test_summary_survives_failed_check
+expect "doctor finds the helpers without ~/.local/bin on PATH" \
+    test_doctor_finds_helpers_without_local_bin_on_path
 expect "battery device name is filled in" test_battery_substituted
 expect "battery block is removed without a battery" test_no_battery_block
 expect "uninstall leaves nothing behind" test_uninstall_round_trip

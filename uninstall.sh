@@ -183,7 +183,7 @@ fi
 # Remove directories Novex created, but only the ones now empty.
 if [ "$DRY_RUN" = no ]; then
     rm -f "$STATE_DIR/.installed-before.tsv" "$STATE_DIR/apt.log" \
-        "$STATE_DIR/system-files.tsv"
+        "$STATE_DIR/system-files.tsv" "$STATE_DIR/.config.yml.staged"
 
     for dir in \
         "$PREFIX/.config/labwc" \

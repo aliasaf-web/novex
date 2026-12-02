@@ -196,7 +196,7 @@ if [ "$DO_PACKAGES" = yes ]; then
     fi
 
     package_list=$(printf '%s\n' "$install_packages" | sort -u | tr '\n' ' ')
-    count=$(printf '%s\n' "$install_packages" | sort -u | grep -c .)
+    count=$(printf '%s\n' "$install_packages" | sort -u | grep -c .) || count=0
     log "installing $count packages (no applications among them)"
     if [ "$DRY_RUN" = no ]; then
         command -v apt-get >/dev/null 2>&1 || die "apt-get not found; this is not a Debian system"
@@ -249,40 +249,54 @@ fi
 
 # --- file helpers ---------------------------------------------------------
 
-mkdir -p "$STATE_DIR"
-if [ -f "$INSTALLED_MANIFEST" ]; then
-    cp -f "$INSTALLED_MANIFEST" "$PREVIOUSLY_INSTALLED" 2>/dev/null || :
-else
-    : >"$PREVIOUSLY_INSTALLED"
+# Only a real install touches the state directory. A dry run must not create
+# files, and above all must not truncate the manifest: that is what tells the
+# uninstaller what to remove.
+if [ "$DRY_RUN" = no ]; then
+    mkdir -p "$STATE_DIR"
+    if [ -f "$INSTALLED_MANIFEST" ]; then
+        cp -f "$INSTALLED_MANIFEST" "$PREVIOUSLY_INSTALLED" 2>/dev/null || :
+    else
+        : >"$PREVIOUSLY_INSTALLED"
+    fi
+    : >"$INSTALLED_MANIFEST"
 fi
-: >"$INSTALLED_MANIFEST"
 
+# Every variable here is prefixed: this file is POSIX sh, so these are global,
+# and a plain $dest or $target would overwrite the caller's loop variable.
 backup_if_needed() {
-    # backup_if_needed <destination>
-    dest=$1
-    [ -e "$dest" ] || return 0
+    # backup_if_needed <destination> [file-about-to-be-installed]
+    backup_dest=$1
+    backup_incoming=${2:-}
+    [ -e "$backup_dest" ] || return 0
     [ "$FORCE" = yes ] && return 0
-    # Files Novex installed on an earlier run are ours to replace.
-    if [ -f "$PREVIOUSLY_INSTALLED" ] && grep -qxF "$dest" "$PREVIOUSLY_INSTALLED"; then
-        return 0
+    # Files Novex installed on an earlier run are ours to replace - except when
+    # they no longer match what is about to be written, which means you edited
+    # them. Edits are archived before being replaced.
+    if [ -f "$PREVIOUSLY_INSTALLED" ] &&
+        grep -qxF "$backup_dest" "$PREVIOUSLY_INSTALLED"; then
+        if [ -z "$backup_incoming" ] || cmp -s "$backup_incoming" "$backup_dest"; then
+            return 0
+        fi
     fi
     mkdir -p "$BACKUP_DIR"
     [ -f "$BACKUP_MANIFEST" ] || : >"$BACKUP_MANIFEST"
-    target=$BACKUP_DIR$dest
-    mkdir -p "$(dirname -- "$target")"
-    cp -a "$dest" "$target"
-    printf '%s\t%s\n' "$dest" "$target" >>"$BACKUP_MANIFEST"
-    printf '    backed up: %s\n' "$dest"
+    backup_copy=$BACKUP_DIR$backup_dest
+    mkdir -p "$(dirname -- "$backup_copy")"
+    cp -a "$backup_dest" "$backup_copy"
+    printf '%s\t%s\n' "$backup_dest" "$backup_copy" >>"$BACKUP_MANIFEST"
+    printf '    backed up: %s\n' "$backup_dest"
 }
 
 remember() {
     # remember <destination>
-    dest=$1
+    remember_dest=$1
     [ -n "${INSTALLED_MANIFEST:-}" ] || return 0
-    if [ -f "$INSTALLED_MANIFEST" ] && grep -qxF "$dest" "$INSTALLED_MANIFEST"; then
+    if [ -f "$INSTALLED_MANIFEST" ] &&
+        grep -qxF "$remember_dest" "$INSTALLED_MANIFEST"; then
         return 0
     fi
-    printf '%s\n' "$dest" >>"$INSTALLED_MANIFEST"
+    printf '%s\n' "$remember_dest" >>"$INSTALLED_MANIFEST"
 }
 
 install_tree() {
@@ -298,7 +312,7 @@ install_tree() {
             continue
         fi
         mkdir -p "$(dirname -- "$target")"
-        backup_if_needed "$target"
+        backup_if_needed "$target" "$file"
         cp -f "$file" "$target"
         case "$target" in
             */bin/*) chmod 755 "$target" ;;
@@ -341,17 +355,23 @@ if [ "$DRY_RUN" = yes ]; then
     printf '    would install: %s (battery: %s)\n' "$bar_target" "${battery:-none}"
 else
     mkdir -p "$CONFIG_DIR/yambar"
-    backup_if_needed "$bar_target"
+    # Render first, then compare: a reinstall that changes nothing must not
+    # archive anything, but a bar you edited must be archived before it is
+    # replaced.
+    bar_staged=$STATE_DIR/.config.yml.staged
     if [ -n "$battery" ]; then
-        sed "s/@BATTERY@/$battery/" "$bar_source" >"$bar_target"
+        sed "s/@BATTERY@/$battery/" "$bar_source" >"$bar_staged"
     else
         awk '
             /# battery-start/ { skip = 1 }
             !skip { print }
             /# battery-end/ { skip = 0 }
-        ' "$bar_source" >"$bar_target"
+        ' "$bar_source" >"$bar_staged"
     fi
-    chmod 644 "$bar_target"
+    chmod 644 "$bar_staged"
+    backup_if_needed "$bar_target" "$bar_staged"
+    mv -f "$bar_staged" "$bar_target"
+    rm -f "$bar_staged"
     remember "$bar_target"
     log "bar shows battery ${battery:-not present on this machine}"
 fi
@@ -484,16 +504,6 @@ if [ "$VERIFY" = yes ] && [ "$DRY_RUN" = no ] && [ -x "$BIN_DIR/novex-doctor" ];
     fi
 fi
 
-if [ "$verification" = failed ]; then
-    cat <<EOF
-
-Novex is installed, but the check above reported [fail] lines.
-The most common cause is a missing package; install it and run
-$BIN_DIR/novex-doctor again. docs/TROUBLESHOOTING.md covers the rest.
-EOF
-    exit 1
-fi
-
 if [ "$DRY_RUN" = yes ]; then
     printf '\nDry run finished. Nothing was changed.\n'
     exit 0
@@ -523,3 +533,17 @@ Installed under
 Self check:        $verification
 Undo everything:   $STATE_DIR/uninstall.sh
 EOF
+
+# The install itself finished; only the self check disagreed. Say so after the
+# summary above, so the undo path is always printed, and exit non-zero so a
+# scripted install still notices.
+if [ "$verification" = failed ]; then
+    cat <<EOF
+
+The check above reported [fail] lines. Novex is installed and will start, but
+something it expects is missing - usually a package, or a graphics driver.
+Run $BIN_DIR/novex-doctor once more after fixing the cause;
+docs/TROUBLESHOOTING.md covers the rest.
+EOF
+    exit 1
+fi
