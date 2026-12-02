@@ -67,6 +67,11 @@ A machine installed with GNOME, KDE or Xfce already has one; Novex adds itself
 to its list. A minimal installation has none. The installer installs and
 enables LightDM in that case.
 
+The login screen itself is left alone: it is stock LightDM, not themed to match
+the session. Restyling it would mean shipping a greeter configuration and a
+world-readable copy of the wallpaper, which is a lot of system-file surface for
+a screen you see for five seconds.
+
 If you installed a display manager *after* Novex, it will not know about the
 session if the session file lives only in your home directory. Check with:
 
@@ -124,7 +129,7 @@ installed; the uninstaller prints the command that removes them.
 ## Testing without installing
 
 ```sh
-./install.sh --dry-run            # show every step
+./install.sh --dry-run            # show every step; writes nothing at all
 ./install.sh --prefix /tmp/try --no-packages --no-verify   # try it for real
 ./tests/run-tests.sh              # the test suite
 ```

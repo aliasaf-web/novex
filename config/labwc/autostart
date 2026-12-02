@@ -42,4 +42,12 @@ start '[s]wayidle' swayidle -w \
     timeout 600 'novex-lock' \
     before-sleep 'novex-lock'
 
+# labwc has created the Wayland socket by now, so hand it to the session bus and
+# systemd user services; programs started from the bar or the launcher then see
+# the same session as the ones started here.
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd WAYLAND_DISPLAY \
+        XDG_CURRENT_DESKTOP XDG_SESSION_TYPE >/dev/null 2>&1 || true
+fi
+
 exit 0

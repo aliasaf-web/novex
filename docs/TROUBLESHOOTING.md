@@ -10,6 +10,10 @@ It reports every component, every configuration path, the login-screen entry
 and the hardware it can see. From a broken session, `Ctrl+Alt+F3` gives you a
 text console; log in there and run it.
 
+A `[fail]` from the doctor is not the same as a failed install: the installer
+finishes, then checks itself, and exits non-zero if that check complains. The
+summary above the complaint still tells you where the uninstaller is.
+
 ## The session is not in the login screen
 
 1. Check the session file exists:

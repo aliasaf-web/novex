@@ -29,10 +29,18 @@ export XDG_SESSION_DESKTOP=novex
 export XDG_SESSION_TYPE=wayland
 
 # Let the session bus and systemd user services see the session environment:
-# without this, notifications and clipboard handoff misbehave.
+# without this, notifications and clipboard handoff misbehave. Only variables
+# that already exist are passed - WAYLAND_DISPLAY and DISPLAY appear when labwc
+# starts, and the autostart script hands those over once it does.
 if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-    dbus-update-activation-environment --systemd \
-        WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE PATH \
+    activation_vars=
+    for var in WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE PATH; do
+        if printenv "$var" >/dev/null 2>&1; then
+            activation_vars="$activation_vars $var"
+        fi
+    done
+    # shellcheck disable=SC2086
+    dbus-update-activation-environment --systemd $activation_vars \
         >/dev/null 2>&1 || true
 fi
 

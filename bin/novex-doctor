@@ -22,6 +22,13 @@ EOF
         ;;
 esac
 
+# Look for the helpers where the session looks for them. A shell that logged in
+# before ~/.local/bin existed does not have it on PATH, and reporting the Novex
+# commands missing because of that would be wrong: novex-session puts the
+# directory on PATH itself.
+PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export PATH
+
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 data_home=${XDG_DATA_HOME:-$HOME/.local/share}
 failures=0
@@ -136,20 +143,33 @@ fi
 echo
 
 echo "Hardware"
-dri_found=no
-for dir in /usr/lib/x86_64-linux-gnu/dri /usr/lib/aarch64-linux-gnu/dri /usr/lib/dri; do
-    if [ -d "$dir" ]; then
-        for driver in "$dir"/*_dri.so; do
-            if [ -f "$driver" ]; then
-                dri_found=yes
-                break
-            fi
-        done
-    fi
-    [ "$dri_found" = yes ] && break
+# Mesa ships *_dri.so, the NVIDIA driver does not, and the multiarch directory
+# differs by architecture - so check all three signals before calling it a
+# failure.
+dri_found=
+for dir in /usr/lib/*-linux-gnu*/dri /usr/lib/dri /usr/lib64/dri; do
+    [ -d "$dir" ] || continue
+    for driver in "$dir"/*_dri.so; do
+        if [ -f "$driver" ]; then
+            dri_found=mesa
+            break
+        fi
+    done
+    [ -n "$dri_found" ] && break
 done
-if [ "$dri_found" = yes ]; then
-    ok "graphics drivers present"
+if [ -z "$dri_found" ]; then
+    for lib in /usr/lib/*-linux-gnu*/libnvidia-*.so* /usr/lib64/libnvidia-*.so*; do
+        if [ -e "$lib" ]; then
+            dri_found=nvidia
+            break
+        fi
+    done
+fi
+if [ -z "$dri_found" ] && [ -d /dev/dri ]; then
+    dri_found=kernel
+fi
+if [ -n "$dri_found" ]; then
+    ok "graphics drivers present ($dri_found)"
 else
     bad "no graphics drivers found: install libgl1-mesa-dri (or your vendor driver)"
 fi
